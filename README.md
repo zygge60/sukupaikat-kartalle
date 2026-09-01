@@ -2,7 +2,7 @@ Sukupaikat kartalle
 
 Ohjelma hakee paikkojen (kylien, talojen, muiden paikannimien) koordinaatit kolmesta lähdeaineistosta, näyttää ne kartalla ja tallentaa tulokset tiedostoon. Ohjelma on tehty erityisesti sukututkijoiden käyttöön.
 
-Käytä ohjelmaa selaimessa: avaa julkaisuosoite (GitHub Pages) tai lataa index.html ja kayttoohje.html omalle koneellesi ja kaksoisnapsauta index.html-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita.
+Käytä ohjelmaa selaimessa: avaa julkaisuosoite (GitHub Pages https://zygge60.github.io/sukupaikat-kartalle/ ) tai lataa index.html ja kayttoohje.html omalle koneellesi ja kaksoisnapsauta index.html-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita.
 
 Ominaisuudet
 Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM).
