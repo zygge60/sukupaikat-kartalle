@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sukupaikat kartalle</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><text y=%2214%22>🗺</text></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dom-to-image/2.6.0/dom-to-image.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f3ef; color: #2b2b2b; }
+  header { background: #1f3a2e; color: #fff; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+  header h1 small { font-size: .75rem; font-weight: 400; opacity: .7; margin-left: 8px; }
+  header p { margin: 3px 0 0; font-size: .8rem; opacity: .85; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+  .panel { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .left { flex: 3 1 480px; min-width: 340px; }
+  .right { flex: 2 1 420px; min-width: 320px; }
+  fieldset { border: 1px solid #cdd8cf; border-radius: 6px; margin: 0 0 8px; padding: 6px 8px; font-size: .82rem; }
+  #run { font-weight: 600; padding: 6px 14px; font-size: .88rem; }
+  fieldset legend { font-weight: 600; padding: 0 4px; }
+  fieldset label.cb { display: block; margin: 3px 0; cursor: pointer; }
+  button { background: #1f6b3f; color: #fff; border: 0; border-radius: 6px; padding: 5px 10px; font-size: .82rem; cursor: pointer; margin: 6px 4px 0 0; }
+  button:hover { background: #17532f; }
+  button:disabled { background: #9bb3a4; cursor: default; }
+  button.secondary { background: #4a6a8a; }
+  button.secondary:hover { background: #3a5670; }
+  button.small { padding: 3px 9px; font-size: .78rem; margin: 0 0 0 8px; }
+  button.del { background: #b0554f; padding: 2px 8px; font-size: .8rem; margin: 0; }
+  #map { height: 480px; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; background: #fff; }
+  th, td { padding: 5px 6px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
+  th { background: #e8efe9; }
+  #evtable input, #evtable select { width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 3px 5px; font-size: .84rem; }
+  #evtable td.c-tap { min-width: 105px; } #evtable td.c-del { width: 30px; }
+  #results { margin-top: 14px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  tr.ok td:first-child { border-left: 4px solid #2e8b57; }
+  tr.unsure td:first-child { border-left: 4px solid #e0a13c; }
+  tr.miss td:first-child { border-left: 4px solid #c0504d; }
+  select.hitsel { max-width: 240px; }
+  .src { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: .75rem; color: #fff; }
+  .src-PNR { background: #1f6b3f; } .src-NA { background: #7b4ba0; } .src-KK { background: #2f5f8f; } .src-OSM { background: #8a6d1f; }
+  #status { margin-top: 10px; font-size: .85rem; color: #555; min-height: 1.2em; }
+  .meta { font-size: .78rem; color: #666; margin-top: 6px; }
+  .hint { font-size: .8rem; color: #666; margin-top: 8px; }
+  .error { background: #fbe9e7; border: 1px solid #e6b0aa; color: #7b241c; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: .85rem; display: none; }
+  .tablewrap { overflow-x: auto; padding: 0 20px 20px; }
+  #importBox { display: none; margin-top: 8px; }
+  #importBox textarea { width: 100%; height: 110px; font: .85rem/1.5 Consolas, monospace; padding: 6px; border: 1px solid #bbb; border-radius: 6px; }
+  .pithint { color: #8a5a00; }
+  a { color: #1f6b3f; }
+  input[type=file] { font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sukupaikat kartalle <small id="version"></small></h1>
+  <p>Kirjoita taulukkoon paikka &ndash; pit&auml;j&auml; ja kyl&auml;, talo tai osoite &ndash; ja paina <strong>Hae koordinaatit</strong>:
+  ohjelma hakee koordinaatit ja merkitsee paikan kartalle. Henkil&ouml;n, tapahtuman ja p&auml;iv&auml;m&auml;&auml;r&auml;n voi lis&auml;t&auml; halutessaan,
+  jolloin saman henkil&ouml;n paikat yhdistet&auml;&auml;n nuolin.
+  <a href="kayttoohje.html" target="_blank" style="color:#cfe8d8">Tarkempi k&auml;ytt&ouml;ohje</a></p>
+</header>
+
+<div class="wrap">
+  <div class="panel left">
+    <fieldset>
+      <legend>L&auml;hdeaineistot</legend>
+      <label class="cb"><input type="checkbox" id="src-pnr" checked> Nykyinen nimist&ouml; (MML:n paikannimirekisteri)</label>
+      <label class="cb"><input type="checkbox" id="src-na" checked> Nimiarkisto, vanha pit&auml;j&auml;jako (Kotus)</label>
+      <label class="cb"><input type="checkbox" id="src-kk" checked> Luovutetun Karjalan karttanimet (MML)</label>
+      <label class="cb"><input type="checkbox" id="src-osm" checked> Osoite- ja ulkomaanhaku (OpenStreetMap Nominatim)</label>
+      <div class="meta" id="pitMeta"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Aineisto</legend>
+      <div style="overflow-x:auto">
+      <table id="evtable">
+        <thead><tr><th>Henkil&ouml;</th><th>Tapahtuma</th><th>P&auml;iv&auml;m&auml;&auml;r&auml;</th><th>Pit&auml;j&auml;</th><th>Kyl&auml;</th><th>Talo</th><th>Osoite</th><th>Maa</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      </div>
+      <button id="addRow" class="secondary">+ Lis&auml;&auml; rivi</button>
+      <button id="toggleImport" class="secondary">Tuo tekstist&auml; / tiedostosta</button>
+      <button id="clearRows" class="secondary">Tyhjenn&auml; (uusi projekti)</button>
+      <div id="personBox" class="meta"></div>
+      <div id="importBox">
+        <p class="hint" style="margin:6px 0 4px">Liit&auml; rivej&auml; muodossa <code>henkil&ouml;; tapahtuma; pvm; pit&auml;j&auml;; kyl&auml;; talo; osoite; maa</code> tai pelkki&auml; paikkoja <code>pit&auml;j&auml;, kyl&auml;</code> &ndash; tai valitse .txt/.csv-tiedosto.</p>
+        <textarea id="importText" placeholder="Matti Mattinen; syntym&auml;; 12.3.1834; Valkeala; Inkeril&auml;
+Matti Mattinen; kuolinpaikka; 1901; Antrea; Kavantsaari
+Sippola, Liikkala"></textarea>
+        <div><input type="file" id="importFile" accept=".txt,.csv"> <button id="doImport" class="small">Lue aineisto</button></div>
+      </div>
+    </fieldset>
+
+    <div>
+      <button id="run">Hae koordinaatit</button>
+      <button id="loadproj" class="secondary">Avaa projekti</button>
+      <button id="saveproj" class="secondary" disabled>Tallenna projekti</button>
+    </div>
+    <div>
+      <button id="csv" class="secondary" disabled title="Tallentaa paikat koordinaatteineen taulukkona (Excel)">Tallenna paikat (CSV)</button>
+      <button id="evcsv" class="secondary" disabled title="Tallentaa henkilöiden tapahtumat koordinaatteineen taulukkona (Excel/sukutietokanta)">Tallenna tapahtumat (CSV)</button>
+      <button id="geojson" class="secondary" disabled title="Tallentaa paikat karttaohjelmien ymmärtämänä tiedostona (esim. QGIS, Google My Maps)">Tallenna kartta-aineisto (GeoJSON)</button>
+      <button id="mapimg" class="secondary" disabled title="Tallentaa karttanäkymän merkkeineen kuvatiedostona">Tallenna kuva kartasta (PNG)</button>
+    </div>
+    <input type="file" id="projFile" accept=".json" style="display:none">
+    <div id="status"></div>
+    <div id="netError" class="error">
+      Hakupalveluun (nimisampo.fi) ei saatu yhteytt&auml;. Tarkista internet-yhteys ja yrit&auml; hetken kuluttua uudelleen.
+    </div>
+    <p class="hint">Pit&auml;j&auml;n t&auml;sm&auml;tess&auml; osuma valitaan automaattisesti. Osoite-kentt&auml; hakee nykyisen katuosoitteen, Maa-kentt&auml; (esim. "USA") paikan koko maailmasta.
+    Historialliset taustakartat l&ouml;ytyv&auml;t kartan tasovalikosta. Tarkemmin: <a href="kayttoohje.html" target="_blank">k&auml;ytt&ouml;ohje</a>.</p>
+  </div>
+  <div class="panel right">
+    <div id="map"></div>
+    <label class="cb" style="font-size:.85rem;margin-top:8px;display:block"><input type="checkbox" id="showRoutes" checked> Piirr&auml; henkil&ouml;iden reitit (nuolet ajallisesti per&auml;kk&auml;isten paikkojen v&auml;lill&auml;)</label>
+    <div id="typeLegend" class="meta"></div>
+    <div id="routeLegend" class="meta"></div>
+  </div>
+</div>
+
+<div class="tablewrap">
+  <table id="results" style="display:none">
+    <thead>
+      <tr><th>Paikka</th><th>Osuma / valinta</th><th>Tyyppi</th><th>Alue aineistossa</th><th>L&auml;hde</th><th>Lat</th><th>Lon</th><th>Varmuus</th><th>Tapahtumia</th><th>Lis&auml;tieto</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<footer style="padding:12px 20px 18px;font-size:.78rem;color:#666;border-top:1px solid #ddd">
+  Sukututkimuspaikkojen ja -tapahtumien geokoodaus &ndash; nykyinen nimist&ouml;, Kotuksen Nimiarkisto ja luovutetun Karjalan kartat.
+  Aineistot: Maanmittauslaitos ja Kotus (CC BY 4.0) <a href="https://nimisampo.fi" target="_blank">Nimisampo</a>-palvelun kautta;
+  osoitehaku &copy; OpenStreetMap-tekij&auml;t (Nominatim); pit&auml;j&auml;taulukko: Wikipedia (CC BY-SA);
+  historialliset kartat: MapWarper (mapwarper.onki.fi). K&auml;yt&auml; hakuja kohtuullisesti &ndash; palvelut ovat julkisia.
+  <a href="kayttoohje.html" target="_blank">K&auml;ytt&ouml;ohje</a>
+</footer>
+
+<script>
+// Sukupaikat kartalle
+// Tekijä: Jari Aro
+// Lisenssi: GPL-3.0
+// Versiohistoria:
+//   v1.0  Paikkatietoikkunan haku + Python-proxy
+//   v2.0  Kaikki haut Nimisampo-rajapinnasta suoraan selaimesta, ei proxyä
+//   v2.1  Henkilö–tapahtuma-aineisto (lomake, teksti, tiedosto), pitäjä→seuraajakunta-
+//         taulukko päivitystoimintoineen, karttakuvan tallennus, projektin tallennus/lataus
+//   v2.2  Osoitehaku nykyosoitteille (OpenStreetMap Nominatim), osoite-kenttä aineistossa
+//   v2.3  Henkilöiden reitit: nuolet saman henkilön ajallisesti peräkkäisten paikkojen välillä
+//   v2.4  Karttamerkkien värikoodaus tapahtumatyypin mukaan (epävarmuus näkyy oranssina reunuksena)
+//   v2.5  Henkilöluettelo ja henkilön poisto yhdellä painalluksella, paikkojen automaattinen
+//         synkronointi aineistorivien kanssa (poistetut rivit poistuvat kartalta ja projektista,
+//         yhteiset paikat säilyvät muilla), karttuva haku: vain uudet paikat haetaan verkosta
+//   v2.6  Tallennuksissa kysytään tiedostonimi ja -sijainti (tallennusikkuna, jos selain tukee;
+//         muuten nimen kysely); Avaa projekti -painike ennen Tallenna projekti -painiketta
+//   v2.7  CSV-tuonti tunnistaa otsikkorivin ja kartoittaa sarakkeet otsikoiden nimien mukaan
+//         (myös ohjelman omat paikat.csv/tapahtumat.csv kelpaavat sellaisenaan syötteeksi)
+//   v2.8  Pikaohje otsikon alle, tarkempi käyttöohje erilliselle kayttoohje.html-sivulle,
+//         aineisto- ja lähdetiedot siirretty sivun alatunnisteeseen
+//   v2.8.1  Korjaus pitäjätaulukkoon: Toijala/Viiala/Kylmäkoski liitettiin uuteen Akaaseen
+//           (ei Valkeakoskeen); saman nimen vanha/uusi kunta -törmäys estetty ketjunpurussa
+//   v2.9  Maa-kenttä ja ulkomaisten paikkojen haku (OpenStreetMap Nominatim, koko maailma)
+//   v2.9.1  Käyttöliittymän tiivistys: pienemmät painikkeet ja välit, vihjeteksti lyhennetty
+//   v2.9.2  Painikkeiden ryhmittely: Hae + projektit ylärivillä, tallennusvaihtoehdot
+//           selkokielisin tekstein omalla rivillään
+//   v2.9.3  Tiedostonimi index.html (GitHub Pages -julkaisua varten), tekijä- ja lisenssitiedot
+const APP_VERSION = "2.9.3";
+document.getElementById("version").textContent = "v" + APP_VERSION;
+
+proj4.defs("EPSG:3067", "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
+
+// ============ Pitäjä -> seuraajakunta -taulukko ============
+// Lähde: Wikipedia, "Luettelo Suomen entisistä kunnista" (CC BY-SA 4.0).
+// Kentät: n = entinen kunta/pitäjä, v = liitosvuosi, lu = 1 jos luovutetulla alueella, s = nykyiset seuraajakunnat.
+const PITAJAT_EMBED = { date: "2026-09-01", source: "Wikipedia: Luettelo Suomen entisistä kunnista", data: [{"n":"Ahlainen","v":1972,"lu":0,"s":["Pori"]},{"n":"Aitolahti","v":1966,"lu":0,"s":["Tampere"]},{"n":"Akaa","v":1946,"lu":0,"s":["Akaa","Valkeakoski"]},{"n":"Alahärmä","v":2009,"lu":0,"s":["Kauhava"]},{"n":"Alastaro","v":2009,"lu":0,"s":["Loimaa"]},{"n":"Alatornio","v":1973,"lu":0,"s":["Tornio"]},{"n":"Alaveteli","v":1969,"lu":0,"s":["Kruunupyy"]},{"n":"Angelniemi","v":2009,"lu":0,"s":["Salo"]},{"n":"Anjala","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Anjalankoski","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Antrea","v":null,"lu":1,"s":[]},{"n":"Anttola","v":2001,"lu":0,"s":["Mikkeli"]},{"n":"Artjärvi","v":2011,"lu":0,"s":["Orimattila"]},{"n":"Askainen","v":2009,"lu":0,"s":["Masku"]},{"n":"Bergö","v":1975,"lu":0,"s":["Maalahti"]},{"n":"Björköby","v":1973,"lu":0,"s":["Mustasaari"]},{"n":"Bromarv","v":2009,"lu":0,"s":["Raasepori","Hanko"]},{"n":"Degerby","v":1946,"lu":0,"s":["Inkoo"]},{"n":"Dragsfjärd","v":2009,"lu":0,"s":["Kemiönsaari"]},{"n":"Elimäki","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Eno","v":2009,"lu":0,"s":["Joensuu"]},{"n":"Eräjärvi","v":1973,"lu":0,"s":["Orivesi"]},{"n":"Haaga","v":1946,"lu":0,"s":["Helsinki"]},{"n":"Haapasaari","v":1974,"lu":0,"s":["Kotka"]},{"n":"Halikko","v":2009,"lu":0,"s":["Salo"]},{"n":"Harlu","v":null,"lu":1,"s":[]},{"n":"Hauho","v":2009,"lu":0,"s":["Hämeenlinna"]},{"n":"Haukipudas","v":2013,"lu":0,"s":["Oulu"]},{"n":"Haukivuori","v":2007,"lu":0,"s":["Mikkeli"]},{"n":"Heinjoki","v":null,"lu":1,"s":[]},{"n":"Heinolan maalaiskunta","v":1997,"lu":0,"s":["Heinola"]},{"n":"Hiitola","v":null,"lu":1,"s":[]},{"n":"Hiittinen","v":2009,"lu":0,"s":["Kemiönsaari"]},{"n":"Himanka","v":2010,"lu":0,"s":["Kalajoki"]},{"n":"Hinnerjoki","v":1970,"lu":0,"s":["Eura"]},{"n":"Honkajoki","v":2021,"lu":0,"s":["Kankaanpää"]},{"n":"Honkilahti","v":1970,"lu":0,"s":["Eura"]},{"n":"Houtskari","v":2009,"lu":0,"s":["Länsi-Turunmaa","Parainen"]},{"n":"Huopalahti","v":1946,"lu":0,"s":["Helsinki"]},{"n":"Hyvinkään maalaiskunta","v":1969,"lu":0,"s":["Hyvinkää"]},{"n":"Hämeenkoski","v":2016,"lu":0,"s":["Hollola"]},{"n":"Hämeenlinnan maalaiskunta","v":1948,"lu":0,"s":["Hämeenlinna","Hattula","Janakkala"]},{"n":"Iisalmen maalaiskunta","v":1970,"lu":0,"s":["Iisalmi"]},{"n":"Ikaalisten maalaiskunta","v":1972,"lu":0,"s":["Ikaalinen"]},{"n":"Impilahti","v":null,"lu":1,"s":[]},{"n":"Iniö","v":2009,"lu":0,"s":["Länsi-Turunmaa","Parainen"]},{"n":"Jaakkima","v":null,"lu":1,"s":[]},{"n":"Jaala","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Jalasjärvi","v":2016,"lu":0,"s":["Kurikka"]},{"n":"Jepua","v":1975,"lu":0,"s":["Uusikaarlepyy"]},{"n":"Johannes","v":null,"lu":1,"s":[]},{"n":"Jokijärvi","v":1884,"lu":0,"s":["Taivalkoski"]},{"n":"Joutseno","v":2009,"lu":0,"s":["Lappeenranta"]},{"n":"Juankoski","v":2017,"lu":0,"s":["Kuopio"]},{"n":"Jurva","v":2009,"lu":0,"s":["Kurikka"]},{"n":"Jyväskylän maalaiskunta","v":2009,"lu":0,"s":["Jyväskylä"]},{"n":"Jämsänkoski","v":2009,"lu":0,"s":["Jämsä"]},{"n":"Jäppilä","v":2007,"lu":0,"s":["Pieksänmaa","Pieksämäki"]},{"n":"Jääski","v":1948,"lu":1,"s":[]},{"n":"Kaarlela","v":1977,"lu":0,"s":["Kokkola"]},{"n":"Kajaanin maalaiskunta","v":1977,"lu":0,"s":["Kajaani"]},{"n":"Kakskerta","v":1968,"lu":0,"s":["Turku"]},{"n":"Kalanti","v":1993,"lu":0,"s":["Uusikaupunki"]},{"n":"Kalvola","v":2009,"lu":0,"s":["Hämeenlinna"]},{"n":"Kangaslampi","v":2005,"lu":0,"s":["Varkaus"]},{"n":"Kanneljärvi","v":null,"lu":1,"s":[]},{"n":"Karhula","v":1977,"lu":0,"s":["Kotka"]},{"n":"Karinainen","v":2005,"lu":0,"s":["Pöytyä"]},{"n":"Karjaa","v":2009,"lu":0,"s":["Raasepori"]},{"n":"Karjaan maalaiskunta","v":1969,"lu":0,"s":["Raasepori"]},{"n":"Karjala","v":1977,"lu":0,"s":["Mynämäki"]},{"n":"Karjalohja","v":2013,"lu":0,"s":["Lohja"]},{"n":"Karkku","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Karttula","v":2011,"lu":0,"s":["Kuopio"]},{"n":"Karuna","v":1969,"lu":0,"s":["Sauvo","Kemiönsaari"]},{"n":"Karunki","v":1973,"lu":0,"s":["Tornio"]},{"n":"Kaukola","v":null,"lu":1,"s":[]},{"n":"Kauvatsa","v":1969,"lu":0,"s":["Kokemäki"]},{"n":"Keikyä","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Kemijärven maalaiskunta","v":1973,"lu":0,"s":["Kemijärvi"]},{"n":"Kemiö","v":2009,"lu":0,"s":["Kemiönsaari"]},{"n":"Kerimäki","v":2013,"lu":0,"s":["Savonlinna"]},{"n":"Kestilä","v":2009,"lu":0,"s":["Siikalatva"]},{"n":"Kesälahti","v":2013,"lu":0,"s":["Kitee"]},{"n":"Kiihtelysvaara","v":2005,"lu":0,"s":["Joensuu"]},{"n":"Kiikala","v":2009,"lu":0,"s":["Salo"]},{"n":"Kiikka","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Kiikoinen","v":2013,"lu":0,"s":["Sastamala"]},{"n":"Kiiminki","v":2013,"lu":0,"s":["Oulu"]},{"n":"Kirvu","v":null,"lu":1,"s":[]},{"n":"Kisko","v":2009,"lu":0,"s":["Salo"]},{"n":"Kiukainen","v":2009,"lu":0,"s":["Eura"]},{"n":"Kivennapa","v":null,"lu":1,"s":[]},{"n":"Kodisjoki","v":2007,"lu":0,"s":["Rauma"]},{"n":"Koijärvi","v":1969,"lu":0,"s":["Forssa","Urjala"]},{"n":"Koivisto","v":null,"lu":1,"s":[]},{"n":"Koiviston maalaiskunta","v":null,"lu":1,"s":[]},{"n":"Koivulahti","v":1973,"lu":0,"s":["Mustasaari"]},{"n":"Konginkangas","v":1993,"lu":0,"s":["Äänekoski"]},{"n":"Korpilahti","v":2009,"lu":0,"s":["Jyväskylä"]},{"n":"Korpiselkä","v":1946,"lu":1,"s":[]},{"n":"Korppoo","v":2009,"lu":0,"s":["Länsi-Turunmaa","Parainen"]},{"n":"Kortesjärvi","v":2009,"lu":0,"s":["Kauhava"]},{"n":"Koskenpää","v":2009,"lu":0,"s":["Jämsä"]},{"n":"Kuhmalahti","v":2011,"lu":0,"s":["Kangasala"]},{"n":"Kuivaniemi","v":2007,"lu":0,"s":["Ii"]},{"n":"Kullaa","v":2005,"lu":0,"s":["Ulvila"]},{"n":"Kulosaari","v":1946,"lu":0,"s":["Helsinki"]},{"n":"Kuolemajärvi","v":null,"lu":1,"s":[]},{"n":"Kuopion maalaiskunta","v":1969,"lu":0,"s":["Kuopio","Siilinjärvi"]},{"n":"Kuorevesi","v":2001,"lu":0,"s":["Jämsä"]},{"n":"Kurkijoki","v":null,"lu":1,"s":[]},{"n":"Kuru","v":2009,"lu":0,"s":["Ylöjärvi"]},{"n":"Kuusankoski","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Kuusisto","v":1946,"lu":0,"s":["Kaarina"]},{"n":"Kuusjoki","v":2009,"lu":0,"s":["Salo"]},{"n":"Kylmäkoski","v":2011,"lu":0,"s":["Akaa"]},{"n":"Kymi","v":1977,"lu":0,"s":["Kotka"]},{"n":"Kyyrölä","v":1934,"lu":0,"s":["Muolaa"]},{"n":"Käkisalmen mlk","v":null,"lu":1,"s":[]},{"n":"Käkisalmi","v":null,"lu":1,"s":[]},{"n":"Kälviä","v":2009,"lu":0,"s":["Kokkola"]},{"n":"Köyliö","v":2016,"lu":0,"s":["Säkylä"]},{"n":"Lahdenpohja","v":null,"lu":1,"s":[]},{"n":"Lammi","v":2009,"lu":0,"s":["Hämeenlinna"]},{"n":"Lappee","v":1967,"lu":0,"s":["Lappeenranta"]},{"n":"Lappi","v":2009,"lu":0,"s":["Rauma"]},{"n":"Lapväärtti","v":1973,"lu":0,"s":["Kristiinankaupunki"]},{"n":"Lauritsala","v":1967,"lu":0,"s":["Lappeenranta"]},{"n":"Lavansaari","v":null,"lu":1,"s":[]},{"n":"Lavia","v":2015,"lu":0,"s":["Pori"]},{"n":"Lehtimäki","v":2009,"lu":0,"s":["Alajärvi"]},{"n":"Leivonmäki","v":2008,"lu":0,"s":["Joutsa"]},{"n":"Lemu","v":2009,"lu":0,"s":["Masku"]},{"n":"Liljendal","v":2010,"lu":0,"s":["Loviisa","Pernaja","Ruotsinpyhtää"]},{"n":"Lohjan kunta","v":1997,"lu":0,"s":["Lohja"]},{"n":"Lohtaja","v":2009,"lu":0,"s":["Kokkola"]},{"n":"Loimaan kunta","v":2005,"lu":0,"s":["Loimaa"]},{"n":"Lokalahti","v":1981,"lu":0,"s":["Uusikaupunki"]},{"n":"Lumivaara","v":null,"lu":1,"s":[]},{"n":"Luopioinen","v":2007,"lu":0,"s":["Pälkäne"]},{"n":"Luvia","v":2017,"lu":0,"s":["Eurajoki"]},{"n":"Längelmäki","v":2007,"lu":0,"s":["Jämsä","Orivesi"]},{"n":"Maaninka","v":2015,"lu":0,"s":["Kuopio"]},{"n":"Maaria","v":1967,"lu":0,"s":["Turku"]},{"n":"Maksamaa","v":2007,"lu":0,"s":["Vöyri"]},{"n":"Mellilä","v":2009,"lu":0,"s":["Loimaa"]},{"n":"Merimasku","v":2009,"lu":0,"s":["Naantali"]},{"n":"Messukylä","v":1947,"lu":0,"s":["Tampere"]},{"n":"Metsämaa","v":2005,"lu":0,"s":["Loimaa"]},{"n":"Metsäpirtti","v":null,"lu":1,"s":[]},{"n":"Mietoinen","v":2007,"lu":0,"s":["Mynämäki"]},{"n":"Mikkelin maalaiskunta","v":2001,"lu":0,"s":["Mikkeli"]},{"n":"Mouhijärvi","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Munsala","v":1975,"lu":0,"s":["Uusikaarlepyy"]},{"n":"Muolaa","v":null,"lu":1,"s":[]},{"n":"Muurla","v":2009,"lu":0,"s":["Salo"]},{"n":"Muuruvesi","v":2017,"lu":0,"s":["Kuopio"]},{"n":"Mänttä","v":2009,"lu":0,"s":["Mänttä-Vilppula"]},{"n":"Naantalin maalaiskunta","v":1964,"lu":0,"s":["Naantali"]},{"n":"Nastola","v":2016,"lu":0,"s":["Lahti"]},{"n":"Nauvo","v":2009,"lu":0,"s":["Länsi-Turunmaa","Parainen"]},{"n":"Nilsiä","v":2013,"lu":0,"s":["Kuopio"]},{"n":"Noormarkku","v":2010,"lu":0,"s":["Pori"]},{"n":"Nuijamaa","v":1989,"lu":0,"s":["Lappeenranta"]},{"n":"Nummi","v":2013,"lu":0,"s":["Lohja"]},{"n":"Nummi-Pusula","v":2013,"lu":0,"s":["Lohja"]},{"n":"Nurmeksen maalaiskunta","v":1973,"lu":0,"s":["Nurmes"]},{"n":"Nurmo","v":2009,"lu":0,"s":["Seinäjoki"]},{"n":"Oravainen","v":2011,"lu":0,"s":["Vöyri"]},{"n":"Oulujoki","v":1965,"lu":0,"s":["Oulu","Kempele","Tyrnävä","Utajärvi"]},{"n":"Oulunkylä","v":1946,"lu":0,"s":["Helsinki"]},{"n":"Oulunsalo","v":2013,"lu":0,"s":["Oulu"]},{"n":"Paattinen","v":1973,"lu":0,"s":["Turku"]},{"n":"Paavola","v":2007,"lu":0,"s":["Siikajoki"]},{"n":"Paraisten maalaiskunta","v":1967,"lu":0,"s":["Parainen"]},{"n":"Pattijoki","v":2003,"lu":0,"s":["Raahe"]},{"n":"Pernaja","v":2010,"lu":0,"s":["Loviisa"]},{"n":"Perniö","v":2009,"lu":0,"s":["Salo"]},{"n":"Pertteli","v":2009,"lu":0,"s":["Salo"]},{"n":"Pertunmaa","v":2025,"lu":0,"s":["Mäntyharju"]},{"n":"Peräseinäjoki","v":2005,"lu":0,"s":["Seinäjoki"]},{"n":"Petolahti","v":1973,"lu":0,"s":["Maalahti"]},{"n":"Petsamo","v":null,"lu":1,"s":[]},{"n":"Pieksämäen maalaiskunta","v":2004,"lu":0,"s":["Pieksänmaa","Pieksämäki"]},{"n":"Pieksänmaa","v":2007,"lu":0,"s":["Pieksämäki"]},{"n":"Pielisensuu","v":1954,"lu":0,"s":["Joensuu"]},{"n":"Pielisjärvi","v":1973,"lu":0,"s":["Lieksa"]},{"n":"Pihlajavesi","v":1969,"lu":0,"s":["Keuruu"]},{"n":"Piikkiö","v":2009,"lu":0,"s":["Kaarina"]},{"n":"Piippola","v":2009,"lu":0,"s":["Siikalatva"]},{"n":"Pirttikylä","v":1973,"lu":0,"s":["Närpiö"]},{"n":"Pohja","v":2009,"lu":0,"s":["Raasepori"]},{"n":"Pohjaslahti","v":1973,"lu":0,"s":["Mänttä-Vilppula","Virrat"]},{"n":"Porin maalaiskunta","v":1967,"lu":0,"s":["Pori"]},{"n":"Porvoon maalaiskunta","v":1997,"lu":0,"s":["Porvoo"]},{"n":"Pulkkila","v":2009,"lu":0,"s":["Siikalatva"]},{"n":"Punkaharju","v":2013,"lu":0,"s":["Savonlinna"]},{"n":"Purmo","v":1977,"lu":0,"s":["Pedersöre"]},{"n":"Pusula","v":1981,"lu":0,"s":["Lohja"]},{"n":"Pyhäjärvi Ul","v":1969,"lu":0,"s":["Karkkila"]},{"n":"Pyhäjärvi Vpl","v":null,"lu":1,"s":[]},{"n":"Pyhämaa","v":1974,"lu":0,"s":["Uusikaupunki"]},{"n":"Pyhäselkä","v":2009,"lu":0,"s":["Joensuu"]},{"n":"Pylkönmäki","v":2009,"lu":0,"s":["Saarijärvi"]},{"n":"Pälkjärvi","v":1946,"lu":1,"s":[]},{"n":"Raippaluoto","v":1973,"lu":0,"s":["Mustasaari"]},{"n":"Rantsila","v":2009,"lu":0,"s":["Siikalatva"]},{"n":"Rauman maalaiskunta","v":1993,"lu":0,"s":["Rauma"]},{"n":"Rautio","v":1973,"lu":0,"s":["Kalajoki"]},{"n":"Rautu","v":null,"lu":1,"s":[]},{"n":"Renko","v":2009,"lu":0,"s":["Hämeenlinna"]},{"n":"Revonlahti","v":2007,"lu":0,"s":["Siikajoki"]},{"n":"Riistavesi","v":1973,"lu":0,"s":["Kuopio"]},{"n":"Ristiina","v":2013,"lu":0,"s":["Mikkeli"]},{"n":"Rovaniemen maalaiskunta","v":2006,"lu":0,"s":["Rovaniemi"]},{"n":"Ruotsinpyhtää","v":2010,"lu":0,"s":["Loviisa"]},{"n":"Ruskeala","v":null,"lu":1,"s":[]},{"n":"Ruukki","v":2007,"lu":0,"s":["Siikajoki"]},{"n":"Rymättylä","v":2009,"lu":0,"s":["Naantali"]},{"n":"Räisälä","v":null,"lu":1,"s":[]},{"n":"Saari","v":2005,"lu":0,"s":["Parikkala"]},{"n":"Sahalahti","v":2005,"lu":0,"s":["Kangasala"]},{"n":"Sakkola","v":null,"lu":1,"s":[]},{"n":"Salmi","v":null,"lu":1,"s":[]},{"n":"Saloinen","v":1913,"lu":0,"s":["Raahe"]},{"n":"Sammatti","v":2009,"lu":0,"s":["Lohja"]},{"n":"Savonranta","v":2009,"lu":0,"s":["Savonlinna"]},{"n":"Seinäjoen maalaiskunta","v":1959,"lu":0,"s":["Seinäjoki"]},{"n":"Seiskari","v":null,"lu":1,"s":[]},{"n":"Siipyy","v":1973,"lu":0,"s":["Kristiinankaupunki"]},{"n":"Simpele","v":1973,"lu":0,"s":["Rautjärvi"]},{"n":"Sippola","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Snappertuna","v":2009,"lu":0,"s":["Raasepori"]},{"n":"Soanlahti","v":null,"lu":1,"s":[]},{"n":"Somerniemi","v":1977,"lu":0,"s":["Somero"]},{"n":"Sortavala","v":null,"lu":1,"s":[]},{"n":"Sortavalan maalaiskunta","v":null,"lu":1,"s":[]},{"n":"Suistamo","v":null,"lu":1,"s":[]},{"n":"Sulva","v":1973,"lu":0,"s":["Mustasaari","Vaasa"]},{"n":"Sumiainen","v":2007,"lu":0,"s":["Äänekoski"]},{"n":"Suodenniemi","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Suojärvi","v":null,"lu":1,"s":[]},{"n":"Suolahti","v":2007,"lu":0,"s":["Äänekoski"]},{"n":"Suomenniemi","v":2013,"lu":0,"s":["Mikkeli"]},{"n":"Suomusjärvi","v":2009,"lu":0,"s":["Salo"]},{"n":"Suoniemi","v":1973,"lu":0,"s":["Nokia"]},{"n":"Suursaari","v":null,"lu":1,"s":[]},{"n":"Säkkijärvi","v":1946,"lu":1,"s":[]},{"n":"Särkisalo","v":2009,"lu":0,"s":["Salo"]},{"n":"Säyneinen","v":2017,"lu":0,"s":["Kuopio"]},{"n":"Säynätsalo","v":1993,"lu":0,"s":["Jyväskylä"]},{"n":"Sääksmäki","v":1973,"lu":0,"s":["Valkeakoski"]},{"n":"Sääminki","v":1973,"lu":0,"s":["Savonlinna"]},{"n":"Tammisaaren maalaiskunta","v":1977,"lu":0,"s":["Raasepori"]},{"n":"Tammisaari","v":2009,"lu":0,"s":["Raasepori"]},{"n":"Tarvasjoki","v":2015,"lu":0,"s":["Lieto"]},{"n":"Teerijärvi","v":1969,"lu":0,"s":["Kruunupyy"]},{"n":"Teisko","v":1972,"lu":0,"s":["Tampere","Ylöjärvi"]},{"n":"Temmes","v":2001,"lu":0,"s":["Tyrnävä","Liminka","Lumijoki","Siikalatva"]},{"n":"Tenhola","v":2009,"lu":0,"s":["Raasepori"]},{"n":"Terijoki","v":null,"lu":1,"s":[]},{"n":"Tiukka","v":1973,"lu":0,"s":["Kristiinankaupunki"]},{"n":"Toijala","v":2007,"lu":0,"s":["Akaa"]},{"n":"Tottijärvi","v":1976,"lu":0,"s":["Nokia"]},{"n":"Tuulos","v":2009,"lu":0,"s":["Hämeenlinna"]},{"n":"Tuupovaara","v":2005,"lu":0,"s":["Joensuu"]},{"n":"Tyrväntö","v":1971,"lu":0,"s":["Hattula"]},{"n":"Tyrvää","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Tytärsaari","v":null,"lu":1,"s":[]},{"n":"Töysä","v":2013,"lu":0,"s":["Alavus"]},{"n":"Ullava","v":2009,"lu":0,"s":["Kokkola"]},{"n":"Uskela","v":1967,"lu":0,"s":["Salo"]},{"n":"Uudenkaarlepyyn mlk","v":1975,"lu":0,"s":["Uusikaarlepyy"]},{"n":"Uudenkaupungin mlk","v":1969,"lu":0,"s":["Uusikaupunki"]},{"n":"Uukuniemi","v":2005,"lu":0,"s":["Parikkala"]},{"n":"Uusikirkko","v":null,"lu":1,"s":[]},{"n":"Vahto","v":2009,"lu":0,"s":["Rusko"]},{"n":"Vahviala","v":1946,"lu":1,"s":[]},{"n":"Valkeala","v":2009,"lu":0,"s":["Kouvola"]},{"n":"Valkjärvi","v":null,"lu":1,"s":[]},{"n":"Valtimo","v":2020,"lu":0,"s":["Nurmes"]},{"n":"Vammala","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Vampula","v":2009,"lu":0,"s":["Huittinen"]},{"n":"Vanaja","v":1967,"lu":0,"s":["Hämeenlinna","Hattula","Janakkala"]},{"n":"Varpaisjärvi","v":2011,"lu":0,"s":["Lapinlahti"]},{"n":"Vehkalahti","v":2003,"lu":0,"s":["Hamina"]},{"n":"Vehmersalmi","v":2005,"lu":0,"s":["Kuopio"]},{"n":"Velkua","v":2009,"lu":0,"s":["Naantali"]},{"n":"Vihanti","v":2013,"lu":0,"s":["Raahe"]},{"n":"Viiala","v":2007,"lu":0,"s":["Akaa"]},{"n":"Viipuri","v":null,"lu":1,"s":[]},{"n":"Viipurin maalaiskunta","v":1944,"lu":1,"s":[]},{"n":"Viljakkala","v":2007,"lu":0,"s":["Ylöjärvi"]},{"n":"Vilppula","v":2009,"lu":0,"s":["Mänttä-Vilppula"]},{"n":"Virtasalmi","v":2007,"lu":0,"s":["Pieksänmaa","Pieksämäki"]},{"n":"Vuoksela","v":null,"lu":1,"s":[]},{"n":"Vuoksenranta","v":null,"lu":1,"s":[]},{"n":"Vuolijoki","v":2007,"lu":0,"s":["Kajaani"]},{"n":"Vähäkyrö","v":2013,"lu":0,"s":["Vaasa"]},{"n":"Värtsilä","v":2005,"lu":0,"s":["Tohmajärvi"]},{"n":"Västanfjärd","v":2009,"lu":0,"s":["Kemiönsaari"]},{"n":"Vöyri-Maksamaa","v":2011,"lu":0,"s":["Vöyri"]},{"n":"Yli-Ii","v":2013,"lu":0,"s":["Oulu"]},{"n":"Ylihärmä","v":2009,"lu":0,"s":["Kauhava"]},{"n":"Ylikiiminki","v":2009,"lu":0,"s":["Oulu"]},{"n":"Ylimarkku","v":1973,"lu":0,"s":["Närpiö"]},{"n":"Ylistaro","v":2009,"lu":0,"s":["Seinäjoki"]},{"n":"Ylämaa","v":2010,"lu":0,"s":["Lappeenranta"]},{"n":"Yläne","v":2009,"lu":0,"s":["Pöytyä"]},{"n":"Äetsä","v":2009,"lu":0,"s":["Sastamala"]},{"n":"Ähtävä","v":1977,"lu":0,"s":["Pedersöre"]},{"n":"Äyräpää","v":null,"lu":1,"s":[]},{"n":"Äänekosken maalaiskunta","v":1969,"lu":0,"s":["Äänekoski"]},{"n":"Öja","v":1977,"lu":0,"s":["Kokkola"]}] };
+
+let PITAJAT = PITAJAT_EMBED;
+try {
+  const stored = JSON.parse(localStorage.getItem("sukupaikat_pitajat") || "null");
+  if (stored && stored.date > PITAJAT_EMBED.date && Array.isArray(stored.data) && stored.data.length > 200) PITAJAT = stored;
+} catch (e) {}
+
+let PIT = {};
+function buildPitIndex() {
+  PIT = {};
+  PITAJAT.data.forEach(r => { PIT[r.n.toLowerCase()] = r; });
+}
+buildPitIndex();
+
+function renderPitMeta() {
+  const el = document.getElementById("pitMeta");
+  el.innerHTML = "Pitäjätaulukko: " + PITAJAT.data.length + " entistä pitäjää/kuntaa, haettu " +
+    PITAJAT.date + (PITAJAT === PITAJAT_EMBED ? " (ohjelmaan upotettu)" : " (päivitetty)") +
+    '<button id="updPit" class="small secondary">Päivitä taulukko</button>';
+  document.getElementById("updPit").addEventListener("click", updatePitajat);
+}
+
+// Wikipedia-luettelon jäsennys (sama logiikka kuin upotetun taulukon rakentamisessa)
+function parsePitajaWikitext(wt) {
+  const FIXES = {
+    "Heinolan maalaiskunta": [["Heinola"], 1997], "Himanka": [["Kalajoki"], 2010],
+    "Ikaalisten maalaiskunta": [["Ikaalinen"], 1972], "Lohjan kunta": [["Lohja"], 1997],
+    "Loimaan kunta": [["Loimaa"], 2005], "Nurmeksen maalaiskunta": [["Nurmes"], 1973],
+    "Pernaja": [["Loviisa"], 2010], "Peräseinäjoki": [["Seinäjoki"], 2005],
+    "Porvoon maalaiskunta": [["Porvoo"], 1997], "Ruotsinpyhtää": [["Loviisa"], 2010],
+    "Värtsilä": [["Tohmajärvi"], 2005], "Pieksänmaa": [["Pieksämäki"], 2007],
+    "Purmo": [["Pedersöre"], 1977], "Ähtävä": [["Pedersöre"], 1977]
+  };
+  // Pakotetut korjaukset, jotka ohittavat automaattisen ketjunpurun (mm. vanha/uusi Akaa -nimitörmäys)
+  const OVERRIDES = {
+    "Toijala": [["Akaa"], 2007], "Viiala": [["Akaa"], 2007],
+    "Kylmäkoski": [["Akaa"], 2011], "Akaa": [["Akaa", "Valkeakoski"], 1946]
+  };
+  function cleanName(n) {
+    if (n.startsWith("Tiedosto:")) {
+      n = n.slice(9);
+      [".vaakuna.png", ".vaakuna.svg", ".png", ".svg", " perinnevaakuna"].forEach(s => { n = n.split(s).join(""); });
+      n = n.split("-vaakuna").join("").split("vaakuna").join("").replace(/^[. ]+|[. ]+$/g, "");
+      n = n.replace("Terijoen", "Terijoki");
+    }
+    return n.trim();
+  }
+  const rows = [];
+  for (const line of wt.split("\n")) {
+    if (!line.startsWith("*")) continue;
+    const links = [...line.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)].map(m => m[1].trim());
+    if (!links.length) continue;
+    const name = cleanName(links[0].replace(/\s*\(.*?\)\s*/g, "").trim());
+    if (!name || name === "Kuntaliitos Suomessa" || name === "Viipuri.png") continue;
+    const dash = line.indexOf("–");
+    const desc = dash >= 0 ? line.slice(dash + 1) : "";
+    const yearM = desc.match(/\b(1[89]\d\d|20\d\d)\b/g);
+    const year = yearM ? +yearM[yearM.length - 1] : null;
+    const lu = /luovutet|Neuvostoliit/i.test(desc) ? 1 : 0;
+    let t = lu ? [] : [...desc.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)]
+      .map(m => m[1].replace(/\s*\(.*?\)\s*/g, "").split("#")[0].trim())
+      .filter(x => !/^\d{4}$/.test(x) && !/^Luettelo|^Suomi$|luovutet|Neuvostoliitto|Venäjä|lääni|kunta$|^Sundom$/i.test(x));
+    rows.push({ n: name, t, v: year, lu });
+  }
+  const byName = {};
+  rows.forEach(r => { byName[r.n] = r; });
+  function finals(name, depth, srcV) {
+    if (depth > 10) return [name];
+    const r = byName[name];
+    if (!r || r.lu || !r.t.length) return [name];
+    // vanha/uusi samanniminen kunta: jos kohteen lakkautusvuosi on sama tai aiempi kuin
+    // lähtökunnan, kyse on nykykunnasta jolla on entisen kunnan nimi -> älä jatka ketjua
+    if (srcV && r.v && r.v <= srcV) return [name];
+    return [...new Set(r.t.flatMap(x => finals(x, depth + 1, r.v)))];
+  }
+  const out = rows.map(r => {
+    let s = r.lu ? [] : [...new Set(r.t.flatMap(x => finals(x, 0, r.v)))].filter(x => x !== r.n);
+    let v = r.v;
+    if (FIXES[r.n] && !s.length && !r.lu) { s = FIXES[r.n][0]; v = FIXES[r.n][1]; }
+    return { n: r.n, v, lu: r.lu, s };
+  });
+  // pudota välikunnat, joilla itsellään on seuraaja
+  const byN2 = {};
+  out.forEach(r => { byN2[r.n] = r; });
+  out.forEach(r => { r.s = r.s.filter(x => !(byN2[x] && !byN2[x].lu && byN2[x].s.length) || (OVERRIDES[r.n] || [[]])[0].includes(x)); });
+  // pakotetut korjaukset lopuksi
+  out.forEach(r => { if (OVERRIDES[r.n]) { r.s = OVERRIDES[r.n][0]; r.v = OVERRIDES[r.n][1]; } });
+  return out;
+}
+
+async function updatePitajat() {
+  const el = document.getElementById("pitMeta");
+  try {
+    el.textContent = "Päivitetään pitäjätaulukkoa…";
+    const r = await fetch("https://fi.wikipedia.org/w/api.php?action=parse&page=Luettelo_Suomen_entisist%C3%A4_kunnista&prop=wikitext&format=json&formatversion=2&origin=*");
+    const d = await r.json();
+    const data = parsePitajaWikitext(d.parse.wikitext);
+    if (data.length < 200) throw new Error("jäsennys tuotti vain " + data.length + " riviä");
+    PITAJAT = { date: new Date().toISOString().slice(0, 10), source: PITAJAT_EMBED.source, data };
+    try { localStorage.setItem("sukupaikat_pitajat", JSON.stringify(PITAJAT)); } catch (e) {}
+    buildPitIndex();
+    renderPitMeta();
+    document.getElementById("pitMeta").innerHTML += " &ndash; päivitys onnistui.";
+  } catch (e) {
+    renderPitMeta();
+    el.innerHTML += ' <span style="color:#b0554f">Päivitys ei onnistunut (' + esc(String(e.message || e)) + "), käytössä aiempi taulukko.</span>";
+  }
+}
+
+// ============ Kartta ============
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 18, crossOrigin: "anonymous", attribution: "&copy; OpenStreetMap-tekijät"
+});
+const senaatti = L.tileLayer("https://mapwarper.onki.fi/layers/tile/5/{z}/{x}/{y}.png", {
+  maxZoom: 15, crossOrigin: "anonymous", attribution: "Senaatin kartasto / MapWarper"
+});
+const karjala = L.tileLayer("https://mapwarper.onki.fi/layers/tile/4/{z}/{x}/{y}.png", {
+  maxZoom: 15, crossOrigin: "anonymous", attribution: "Karjalan kartat / MapWarper"
+});
+const map = L.map("map", { layers: [osm] }).setView([61.5, 27.0], 6);
+L.control.layers(
+  { "OpenStreetMap": osm, "Senaatin kartasto (1800-1900-l.)": senaatti, "Karjalan kartat (1:100 000)": karjala },
+  {}, { collapsed: true }
+).addTo(map);
+const markerLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
+
+// ============ Henkilöiden reitit ============
+const ROUTE_COLORS = ["#c0392b", "#2471a3", "#1e8449", "#7d3c98", "#b7770d", "#148f77", "#884ea0", "#5d6d7e"];
+
+// ============ Tapahtumatyyppien värit ============
+const EVENT_COLORS = {
+  "syntymä": "#1e8449",       // vihreä
+  "kaste": "#45b39d",         // turkoosi
+  "asuinpaikka": "#2471a3",   // sininen
+  "avioliitto": "#c2559b",    // pinkki
+  "kuolinpaikka": "#4d4d4d",  // tumma harmaa
+  "hautapaikka": "#7b4f2a",   // ruskea
+  "muu": "#808080"
+};
+const DEFAULT_PLACE_COLOR = "#808080";
+
+// Paikan väri: varhaisimman päivämäärällisen tapahtuman tyyppi; ellei sellaista, ensimmäinen tyypillinen tapahtuma
+function placeColor(p) {
+  const typed = p.events.filter(e => e.tapahtuma && EVENT_COLORS[e.tapahtuma]);
+  if (!typed.length) return DEFAULT_PLACE_COLOR;
+  let best = null, bestK = Infinity;
+  typed.forEach(e => {
+    const k = dateKey(e.pvm);
+    const kk = k == null ? Infinity - 1 : k;
+    if (kk < bestK) { bestK = kk; best = e; }
+  });
+  return EVENT_COLORS[(best || typed[0]).tapahtuma];
+}
+
+function typeLegendHtml() {
+  const used = new Set();
+  places.forEach(p => p.events.forEach(e => { if (e.tapahtuma && EVENT_COLORS[e.tapahtuma]) used.add(e.tapahtuma); }));
+  if (!used.size) return "";
+  const parts = [...used].map(t =>
+    '<span style="white-space:nowrap;margin-right:10px"><span style="color:' + EVENT_COLORS[t] + '">●</span> ' + esc(t) + "</span>");
+  parts.push('<span style="white-space:nowrap"><span style="color:#e0a13c">◯</span> oranssi reunus = tarkista valinta</span>');
+  return parts.join(" ");
+}
+
+// Päivämäärän karkea aikajärjestysavain: "12.3.1834", "3.1834", "1834", "1860-1870" (alkuvuosi)
+function dateKey(pvm) {
+  if (!pvm) return null;
+  const m = String(pvm).match(/(?:(\d{1,2})\.(?:(\d{1,2})\.)?)?\s*(\d{4})/);
+  if (!m) return null;
+  const y = +m[3];
+  let d = 0, mo = 0;
+  if (m[1] && m[2]) { d = +m[1]; mo = +m[2]; }
+  else if (m[1]) { mo = +m[1]; }
+  return y * 10000 + mo * 100 + d;
+}
+
+function drawRoutes() {
+  routeLayer.clearLayers();
+  const legend = document.getElementById("routeLegend");
+  legend.innerHTML = "";
+  if (!document.getElementById("showRoutes").checked) return;
+
+  const persons = new Map();
+  places.forEach(p => {
+    const hit = p.hits[p.sel];
+    if (!hit) return;
+    p.events.forEach(ev => {
+      if (!ev.henkilo) return;
+      const k = dateKey(ev.pvm);
+      if (k == null) return;
+      if (!persons.has(ev.henkilo)) persons.set(ev.henkilo, []);
+      persons.get(ev.henkilo).push({ k, lat: hit.lat, lon: hit.lon,
+        txt: [ev.pvm, ev.tapahtuma].filter(Boolean).join(" ") + " – " + placeLabel(p) });
+    });
+  });
+
+  let ci = 0;
+  const legendRows = [];
+  persons.forEach((pts, name) => {
+    pts.sort((a, b) => a.k - b.k);
+    let drew = false;
+    const col = ROUTE_COLORS[ci % ROUTE_COLORS.length];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6) continue;
+      L.polyline([[a.lat, a.lon], [b.lat, b.lon]],
+        { color: col, weight: 2.5, opacity: .85, dashArray: "7 5" })
+        .bindTooltip(esc(name) + ": " + esc(a.txt) + " → " + esc(b.txt), { sticky: true })
+        .addTo(routeLayer);
+      // nuolenkärki segmentin keskelle, käännettynä kulkusuuntaan
+      const dx = (b.lon - a.lon) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
+      const dy = a.lat - b.lat;   // ruutukoordinaatiston y kasvaa alaspäin
+      const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+      L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], {
+        interactive: false,
+        icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9],
+          html: '<div style="transform:rotate(' + deg.toFixed(1) + 'deg);color:' + col +
+                ';font-size:15px;line-height:18px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff">➤</div>' })
+      }).addTo(routeLayer);
+      drew = true;
+    }
+    if (drew) {
+      legendRows.push('<span style="white-space:nowrap;margin-right:12px"><span style="color:' + col +
+        ';font-weight:bold">—➤</span> ' + esc(name) + "</span>");
+      ci++;
+    }
+  });
+  legend.innerHTML = legendRows.join(" ");
+}
+
+// ============ Aineistotaulukko ============
+const EVENT_TYPES = ["", "syntymä", "kaste", "asuinpaikka", "avioliitto", "kuolinpaikka", "hautapaikka", "muu"];
+
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function nv(x) { return x && x !== "-" ? x : ""; }
+function toETRS(lat, lon) { const [e, n] = proj4("EPSG:4326", "EPSG:3067", [lon, lat]); return { e, n }; }
+
+function addEventRow(vals) {
+  vals = vals || {};
+  const tb = document.querySelector("#evtable tbody");
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    '<td><input class="f-hen" value="' + esc(vals.henkilo) + '"></td>' +
+    '<td class="c-tap"><select class="f-tap">' + EVENT_TYPES.map(t =>
+      '<option value="' + t + '"' + (t === (vals.tapahtuma || "") ? " selected" : "") + ">" + (t || "–") + "</option>").join("") + "</select></td>" +
+    '<td><input class="f-pvm" value="' + esc(vals.pvm) + '" placeholder="esim. 12.3.1834"></td>' +
+    '<td><input class="f-pit" value="' + esc(vals.pitaja) + '"></td>' +
+    '<td><input class="f-kyl" value="' + esc(vals.kyla) + '"></td>' +
+    '<td><input class="f-tal" value="' + esc(vals.talo) + '"></td>' +
+    '<td><input class="f-oso" value="' + esc(vals.osoite) + '" placeholder="esim. Valtakatu 1"></td>' +
+    '<td><input class="f-maa" value="' + esc(vals.maa) + '" placeholder="tyhjä = Suomi"></td>' +
+    '<td class="c-del"><button class="del" title="Poista rivi">✕</button></td>';
+  tr.querySelector(".del").addEventListener("click", () => { tr.remove(); syncPlaces(); });
+  tb.appendChild(tr);
+}
+
+function readEventRows() {
+  return [...document.querySelectorAll("#evtable tbody tr")].map(tr => ({
+    henkilo: tr.querySelector(".f-hen").value.trim(),
+    tapahtuma: tr.querySelector(".f-tap").value,
+    pvm: tr.querySelector(".f-pvm").value.trim(),
+    pitaja: tr.querySelector(".f-pit").value.trim(),
+    kyla: tr.querySelector(".f-kyl").value.trim(),
+    talo: tr.querySelector(".f-tal").value.trim(),
+    osoite: tr.querySelector(".f-oso").value.trim(),
+    maa: tr.querySelector(".f-maa").value.trim()
+  })).filter(r => r.pitaja || r.kyla || r.talo || r.osoite);
+}
+
+function placeKeyOf(o) {
+  return ((o.pitaja || "") + "|" + (o.kyla || "") + "|" + (o.talo || "") + "|" + (o.osoite || "") + "|" + (o.maa || "")).toLowerCase();
+}
+function isForeign(o) { return !!(o.maa && !/^(suomi|finland|fi)$/i.test(o.maa.trim())); }
+
+// Pidä geokoodatut paikat ajan tasalla aineistorivien kanssa:
+// rivien mukana poistuneet paikat poistuvat, yhteiset paikat säilyvät, tapahtumalistat päivittyvät.
+function syncPlaces() {
+  const rows = readEventRows();
+  const byKey = new Map();
+  rows.forEach(ev => {
+    ev.osoite = ev.osoite || "";
+    const k = placeKeyOf(ev);
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(ev);
+  });
+  places = places.filter(p => byKey.has(placeKeyOf(p)));
+  places.forEach(p => { p.events = byKey.get(placeKeyOf(p)); });
+  render();
+  renderPersons();
+}
+
+function renderPersons() {
+  const counts = new Map();
+  readEventRows().forEach(ev => {
+    if (ev.henkilo) counts.set(ev.henkilo, (counts.get(ev.henkilo) || 0) + 1);
+  });
+  const box = document.getElementById("personBox");
+  if (!counts.size) { box.innerHTML = ""; return; }
+  box.innerHTML = "Henkilöt: " + [...counts.entries()].map(([n, c]) =>
+    '<span style="white-space:nowrap;margin-right:10px">' + esc(n) + " (" + c + ")" +
+    '<button class="del" style="margin-left:4px;font-size:.7rem;padding:1px 6px" data-p="' + esc(n) + '" title="Poista henkilön kaikki rivit">✕</button></span>'
+  ).join(" ");
+  box.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => {
+    const name = b.getAttribute("data-p");
+    [...document.querySelectorAll("#evtable tbody tr")].forEach(tr => {
+      if (tr.querySelector(".f-hen").value.trim() === name) tr.remove();
+    });
+    if (!document.querySelector("#evtable tbody tr")) addEventRow();
+    syncPlaces();
+    document.getElementById("status").textContent = "Henkilön " + name + " rivit poistettu; muiden henkilöiden yhteiset paikat säilyivät.";
+  }));
+}
+
+document.getElementById("addRow").addEventListener("click", () => addEventRow());
+document.getElementById("clearRows").addEventListener("click", () => {
+  document.querySelector("#evtable tbody").innerHTML = ""; addEventRow();
+  places = [];
+  render(); renderPersons();
+  document.getElementById("status").textContent = "Aineisto tyhjennetty – voit aloittaa uuden projektin.";
+});
+document.getElementById("toggleImport").addEventListener("click", () => {
+  const b = document.getElementById("importBox");
+  b.style.display = b.style.display === "block" ? "none" : "block";
+});
+
+// Otsikkosanat, joilla CSV:n sarakkeet tunnistetaan (pienin kirjaimin)
+const HEADER_SYNONYMS = {
+  henkilo: ["henkilö", "henkilo", "nimi", "person", "name"],
+  tapahtuma: ["tapahtuma", "event", "tapahtumatyyppi"],
+  pvm: ["pvm", "päivämäärä", "paivamaara", "päiväys", "aika", "vuosi", "date", "year"],
+  pitaja: ["pitäjä", "pitaja", "seurakunta", "parish", "kunta"],
+  kyla: ["kylä", "kyla", "village"],
+  talo: ["talo", "tila", "house", "farm"],
+  osoite: ["osoite", "katuosoite", "address"],
+  maa: ["maa", "valtio", "country"]
+};
+
+function importLines(text) {
+  text = String(text).replace(/^﻿/, "");   // ohita BOM
+  const lines = text.split("\n").map(l => l.replace(/\r$/, "")).filter(l => l.trim());
+  if (!lines.length) return 0;
+
+  // Otsikkorivin tunnistus: jos ensimmäisen rivin kentistä vähintään kaksi on
+  // tunnettuja sarakenimiä, riviä käytetään sarakekarttana eikä lueta datana.
+  const sep = lines[0].includes(";") ? ";" : ",";
+  const first = lines[0].split(sep).map(s => s.trim().toLowerCase().replace(/^﻿/, ""));
+  const colMap = {};
+  let headerHits = 0;
+  first.forEach((h, i) => {
+    for (const k in HEADER_SYNONYMS) {
+      if (HEADER_SYNONYMS[k].includes(h)) { if (!(k in colMap)) { colMap[k] = i; headerHits++; } break; }
+    }
+  });
+  const useMap = headerHits >= 2;
+
+  let count = 0;
+  for (let li = useMap ? 1 : 0; li < lines.length; li++) {
+    const t = lines[li].trim();
+    if (!t) continue;
+    if (useMap) {
+      const p = t.split(sep).map(s => s.trim());
+      const g = k => (k in colMap ? (p[colMap[k]] || "") : "");
+      const row = { henkilo: g("henkilo"), tapahtuma: g("tapahtuma").toLowerCase(), pvm: g("pvm"),
+                    pitaja: g("pitaja"), kyla: g("kyla"), talo: g("talo"), osoite: g("osoite"), maa: g("maa") };
+      if (row.pitaja || row.kyla || row.talo || row.osoite) { addEventRow(row); count++; }
+      continue;
+    }
+    if (/^henkil/i.test(t)) continue;
+    if (t.includes(";")) {
+      const p = t.split(";").map(s => s.trim());
+      if (p.length >= 4) { addEventRow({ henkilo: p[0], tapahtuma: (p[1] || "").toLowerCase(), pvm: p[2], pitaja: p[3], kyla: p[4] || "", talo: p[5] || "", osoite: p[6] || "", maa: p[7] || "" }); count++; continue; }
+      if (p.length >= 1 && p[0]) { addEventRow({ pitaja: p[0], kyla: p[1] || "", talo: p[2] || "" }); count++; continue; }
+    } else {
+      const p = t.split(",").map(s => s.trim()).filter(Boolean);
+      if (p.length) { addEventRow(p.length === 1 ? { kyla: p[0] } : { pitaja: p[0], kyla: p[1] || "", talo: p[2] || "" }); count++; }
+    }
+  }
+  return count;
+}
+
+document.getElementById("doImport").addEventListener("click", () => {
+  const f = document.getElementById("importFile").files[0];
+  const done = n => { document.getElementById("status").textContent = "Luettu " + n + " riviä aineistoon."; };
+  if (f) {
+    const rd = new FileReader();
+    rd.onload = () => { done(importLines(rd.result)); renderPersons(); };
+    rd.readAsText(f, "UTF-8");
+  } else {
+    done(importLines(document.getElementById("importText").value));
+    renderPersons();
+  }
+});
+
+// ============ Geokoodaus ============
+const NS_BASE = "https://nimisampo.fi/api/v1/federated-search";
+let places = [];   // {pitaja, kyla, talo, searchTerm, label, events[], hits[], sel, autoConfirmed, hint}
+
+async function searchNS(term, datasets) {
+  const url = NS_BASE + "?q=" + encodeURIComponent(term) +
+    datasets.map(d => "&dataset=" + d).join("") + "&perspectiveID=places";
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Nimisampo: HTTP " + r.status);
+  const data = await r.json();
+  return (Array.isArray(data) ? data : []).filter(h => nv(h.lat) && nv(h.long)).map(h => ({
+    name: h.prefLabel, type: nv(h.typeLabel) || nv(h.broaderTypeLabel),
+    region: nv(h.broaderAreaLabel), source: h.source,
+    lat: parseFloat(h.lat), lon: parseFloat(h.long),
+    year: nv(h.collectionYear), accuracy: nv(h.positioningAccuracy), link: nv(h.namesArchiveLink)
+  }));
+}
+
+function pitEntry(pitaja) { return pitaja ? PIT[pitaja.toLowerCase()] : null; }
+function nykykunta(pitaja) { const e = pitEntry(pitaja); return e && e.s.length ? e.s[0] : pitaja; }
+
+async function searchOSM(osoite, kunta) {
+  const q = osoite + (kunta ? ", " + kunta : "") + ", Suomi";
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=fi&limit=5&accept-language=fi&q=" + encodeURIComponent(q);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Nominatim: HTTP " + r.status);
+  const d = await r.json();
+  return (Array.isArray(d) ? d : []).map(h => ({
+    name: osoite, type: h.type || "osoite", region: kunta || "", source: "OSM",
+    lat: parseFloat(h.lat), lon: parseFloat(h.lon), year: "",
+    accuracy: h.display_name, link: ""
+  }));
+}
+
+// Ulkomainen paikka: haetaan koko maailmasta, kaikki paikkakentät + maa mukana kyselyssä
+async function searchOSMWorld(p) {
+  const q = [p.osoite, p.talo, p.kyla, p.pitaja, p.maa].filter(Boolean).join(", ");
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fi&q=" + encodeURIComponent(q);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Nominatim: HTTP " + r.status);
+  const d = await r.json();
+  return (Array.isArray(d) ? d : []).map(h => ({
+    name: p.osoite || p.talo || p.kyla || p.pitaja, type: h.type || "paikka",
+    region: p.maa, source: "OSM",
+    lat: parseFloat(h.lat), lon: parseFloat(h.lon), year: "",
+    accuracy: h.display_name, link: ""
+  }));
+}
+
+function chooseHit(p) {
+  if (isForeign(p)) {
+    p.sel = 0;
+    p.autoConfirmed = false;
+    p.matchKind = "";
+    return;   // ulkomaisiin ei sovelleta pitäjälogiikkaa; hint säilyy jos asetettu
+  }
+  const ent = pitEntry(p.pitaja);
+  const seur = ent ? ent.s.map(x => x.toLowerCase()) : [];
+  let best = 0, bestScore = -1, bestKind = "";
+  p.hits.forEach((h, i) => {
+    let s = 0, kind = "";
+    const reg = h.region.toLowerCase();
+    if (p.pitaja && reg === p.pitaja.toLowerCase()) { s += 4; kind = "pitäjä täsmää"; }
+    else if (h.source === "PNR" && seur.includes(reg)) { s += 3; kind = "seuraajakunta täsmää"; }
+    if (/kylä/i.test(h.type)) s += 2;
+    if (h.source === "PNR") s += 1;
+    if (s > bestScore) { bestScore = s; best = i; bestKind = kind; }
+  });
+  p.sel = best;
+  p.autoConfirmed = !!bestKind;
+  p.matchKind = bestKind;
+  // opastus
+  p.hint = "";
+  if (ent) {
+    if (ent.lu) p.hint = p.pitaja + " on luovutetulla alueella – vain Karjala-aineisto (KK) kattaa sen.";
+    else if (ent.s.length) p.hint = p.pitaja + " liitetty: " + ent.s.join(", ") + (ent.v ? " (" + ent.v + ")" : "") + ".";
+  }
+}
+
+function statusOf(p) {
+  if (!p.hits.length) return "miss";
+  if (p.hits.length === 1 || p.autoConfirmed) return "ok";
+  return "unsure";
+}
+const statusText = { ok: "varma", unsure: "epävarma – tarkista", miss: "ei löytynyt" };
+
+function placeLabel(p) { return [p.pitaja, p.kyla, p.talo, p.osoite, p.maa].filter(Boolean).join(", "); }
+
+function eventsHtml(p) {
+  const evs = p.events.filter(e => e.henkilo || e.tapahtuma || e.pvm);
+  if (!evs.length) return "";
+  return evs.map(e => "• " + esc([e.pvm, e.tapahtuma, e.henkilo].filter(Boolean).join(" ")))
+    .join("<br>");
+}
+
+function render() {
+  const tbody = document.querySelector("#results tbody");
+  tbody.innerHTML = "";
+  markerLayer.clearLayers();
+  const bounds = [];
+
+  places.forEach((p, i) => {
+    const tr = document.createElement("tr");
+    const st = statusOf(p);
+    tr.className = st;
+    const hit = p.hits[p.sel];
+    let hitCell = "&ndash;";
+    if (p.hits.length === 1) hitCell = esc(hit.name);
+    else if (p.hits.length > 1) {
+      hitCell = '<select class="hitsel" data-i="' + i + '">' + p.hits.map((h, j) =>
+        '<option value="' + j + '"' + (j === p.sel ? " selected" : "") + ">" +
+        esc(h.name + " (" + h.type + ", " + h.region + ", " + h.source + ")") + "</option>").join("") + "</select>";
+    }
+    let extra = "";
+    if (hit) {
+      if (p.matchKind) extra += esc(p.matchKind) + " ";
+      if (hit.year) extra += "keruu " + esc(hit.year) + " ";
+      if (hit.link) extra += '<a href="' + esc(hit.link) + '" target="_blank">nimilippu</a> ';
+      if (hit.accuracy) extra += '<span title="' + esc(hit.accuracy) + '">tarkkuus ⓘ</span>';
+    }
+    if (p.hint && (st === "miss" || !hit || (p.matchKind !== "pitäjä täsmää" && p.matchKind !== "seuraajakunta täsmää"))) {
+      extra += (extra ? "<br>" : "") + '<span class="pithint">' + esc(p.hint) + "</span>";
+    }
+    const evs = p.events.filter(e => e.henkilo || e.tapahtuma || e.pvm);
+    tr.innerHTML =
+      "<td>" + esc(placeLabel(p)) + "</td>" +
+      "<td>" + hitCell + "</td>" +
+      "<td>" + (hit ? esc(hit.type) : "") + "</td>" +
+      "<td>" + (hit ? esc(hit.region) : "") + "</td>" +
+      "<td>" + (hit ? '<span class="src src-' + esc(hit.source) + '">' + esc(hit.source) + "</span>" : "") + "</td>" +
+      "<td>" + (hit ? hit.lat.toFixed(6) : "") + "</td>" +
+      "<td>" + (hit ? hit.lon.toFixed(6) : "") + "</td>" +
+      "<td>" + statusText[st] + "</td>" +
+      "<td>" + (evs.length || "") + "</td>" +
+      "<td>" + extra + "</td>";
+    tbody.appendChild(tr);
+
+    if (hit) {
+      const fill = placeColor(p);
+      const ring = st === "ok" ? "#ffffff" : "#e0a13c";
+      const m = L.circleMarker([hit.lat, hit.lon], { radius: 8, color: ring, fillColor: fill, fillOpacity: .9, weight: 3 })
+        .bindPopup("<strong>" + esc(hit.name) + "</strong> [" + esc(hit.source) + "]<br>" + esc(placeLabel(p)) +
+          (evs.length ? "<hr style='margin:4px 0'>" + eventsHtml(p) : "") +
+          "<br><small>WGS84: " + hit.lat.toFixed(6) + ", " + hit.lon.toFixed(6) + "</small>" +
+          (hit.link ? '<br><a href="' + esc(hit.link) + '" target="_blank">Nimiarkiston kortti</a>' : ""));
+      markerLayer.addLayer(m);
+      bounds.push([hit.lat, hit.lon]);
+    }
+  });
+
+  document.getElementById("results").style.display = places.length ? "" : "none";
+  ["csv", "evcsv", "geojson", "mapimg", "saveproj"].forEach(id => {
+    document.getElementById(id).disabled = !places.length;
+  });
+  if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
+
+  tbody.querySelectorAll("select.hitsel").forEach(sel => sel.addEventListener("change", e => {
+    const p = places[+e.target.dataset.i];
+    p.sel = +e.target.value;
+    p.autoConfirmed = true; p.matchKind = "käsin valittu";
+    render();
+  }));
+
+  document.getElementById("typeLegend").innerHTML = places.length ? typeLegendHtml() : "";
+  drawRoutes();
+}
+
+document.getElementById("run").addEventListener("click", async () => {
+  const events = readEventRows();
+  if (!events.length) { document.getElementById("status").textContent = "Lisää ensin aineistoa (rivejä tai tuonti)."; return; }
+  const datasets = [];
+  if (document.getElementById("src-pnr").checked) datasets.push("pnr");
+  if (document.getElementById("src-na").checked) datasets.push("kotus");
+  if (document.getElementById("src-kk").checked) datasets.push("warsa_karelian_places");
+  const osmOn = document.getElementById("src-osm").checked;
+  if (!datasets.length && !osmOn) { document.getElementById("status").textContent = "Valitse vähintään yksi lähdeaineisto."; return; }
+
+  // kokoa yksilölliset paikat; säilytä jo geokoodatut (karttuva haku)
+  const old = new Map(places.map(p => [placeKeyOf(p), p]));
+  const byKey = new Map();
+  for (const ev of events) {
+    ev.osoite = ev.osoite || "";
+    const key = placeKeyOf(ev);
+    if (!byKey.has(key)) {
+      const op = old.get(key);
+      byKey.set(key, op && op.fetched ? { ...op, events: [] } : {
+        pitaja: ev.pitaja, kyla: ev.kyla, talo: ev.talo, osoite: ev.osoite, maa: ev.maa || "",
+        searchTerm: ev.osoite || ev.talo || ev.kyla || ev.pitaja,
+        events: [], hits: [], sel: 0, autoConfirmed: false, matchKind: "", hint: "", fetched: false
+      });
+    }
+    byKey.get(key).events.push(ev);
+  }
+  places = [...byKey.values()];
+  const toFetch = places.filter(p => !p.fetched);
+
+  const btn = document.getElementById("run");
+  const status = document.getElementById("status");
+  document.getElementById("netError").style.display = "none";
+  btn.disabled = true;
+  let failures = 0;
+  for (let i = 0; i < toFetch.length; i++) {
+    const p = toFetch[i];
+    status.textContent = "Haetaan " + (i + 1) + "/" + toFetch.length + ": " + p.searchTerm + "…";
+    try {
+      if (isForeign(p)) {
+        if (osmOn) p.hits = await searchOSMWorld(p);
+        else { p.hits = []; p.hint = "Ulkomaiset paikat haetaan OpenStreetMap-haulla – ota se käyttöön lähdeaineistoista."; }
+      }
+      else if (p.osoite && osmOn) p.hits = await searchOSM(p.osoite, nykykunta(p.pitaja));
+      else if (p.osoite && !osmOn) p.hits = [];
+      else p.hits = await searchNS(p.searchTerm, datasets);
+      p.fetched = true;
+    }
+    catch (e) { failures++; console.error(p.searchTerm, e); }
+    chooseHit(p);
+    render();
+    if (i < toFetch.length - 1) await new Promise(r => setTimeout(r, 1000));
+  }
+  if (!toFetch.length) render();
+  const ok = places.filter(p => statusOf(p) === "ok").length;
+  const un = places.filter(p => statusOf(p) === "unsure").length;
+  const miss = places.length - ok - un;
+  status.textContent = "Valmis: " + ok + " varmaa, " + un + " tarkistettavaa, " + miss + " ei löytynyt (" +
+    events.length + " tapahtumaa, " + places.length + " paikkaa, " + toFetch.length + " haettiin nyt)." +
+    (failures ? " " + failures + " hakua epäonnistui." : "");
+  if (toFetch.length && failures === toFetch.length) document.getElementById("netError").style.display = "block";
+  renderPersons();
+  btn.disabled = false;
+});
+
+// ============ Viennit ============
+// Tallennus: kysytään nimi ja sijainti tallennusikkunalla, jos selain tukee (Chrome/Edge);
+// muuten kysytään nimi ja tiedosto menee selaimen latauskansioon. Oletusnimi säilyy ennallaan.
+async function download(name, content, type) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
+  if (window.showSaveFilePicker) {
+    try {
+      const ext = name.slice(name.lastIndexOf("."));
+      let mime = type.split(";")[0];
+      if (mime === "application/geo+json") mime = "application/json";
+      const h = await showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: ext.slice(1).toUpperCase() + "-tiedosto", accept: { [mime]: [ext] } }]
+      });
+      const w = await h.createWritable();
+      await w.write(blob);
+      await w.close();
+      return h.name || name;
+    } catch (e) {
+      if (e && e.name === "AbortError") return null;   // käyttäjä perui
+      console.warn("Tallennusikkuna ei käytettävissä, käytetään varamenetelmää:", e);
+    }
+  }
+  const n = prompt("Tiedoston nimi:", name);
+  if (n === null) return null;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = n.trim() || name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  return n.trim() || name;
+}
+const csvCell = c => String(c == null ? "" : c).replace(/;/g, ",");
+
+document.getElementById("csv").addEventListener("click", () => {
+  const header = "pitäjä;kylä;talo;osoite;maa;osuma_nimi;tyyppi;alue_aineistossa;lähde;keruuvuosi;N_etrs;E_etrs;lat_wgs84;lon_wgs84;varmuus;tarkkuus;nimilippu;tapahtumia\n";
+  const body = places.map(p => {
+    const h = p.hits[p.sel];
+    const et = h && !isForeign(p) ? toETRS(h.lat, h.lon) : null;
+    return [p.pitaja, p.kyla, p.talo, p.osoite || "", p.maa || "", h ? h.name : "", h ? h.type : "", h ? h.region : "", h ? h.source : "",
+      h ? h.year : "", et ? et.n.toFixed(1) : "", et ? et.e.toFixed(1) : "",
+      h ? h.lat.toFixed(6) : "", h ? h.lon.toFixed(6) : "", statusText[statusOf(p)],
+      h ? h.accuracy : "", h ? h.link : "", p.events.filter(e => e.henkilo || e.tapahtuma).length
+    ].map(csvCell).join(";");
+  }).join("\n");
+  download("paikat.csv", "﻿" + header + body, "text/csv;charset=utf-8");
+});
+
+document.getElementById("evcsv").addEventListener("click", () => {
+  const header = "henkilö;tapahtuma;pvm;pitäjä;kylä;talo;osoite;maa;osuma_nimi;lähde;lat_wgs84;lon_wgs84;varmuus\n";
+  const rows = [];
+  places.forEach(p => {
+    const h = p.hits[p.sel];
+    p.events.forEach(ev => {
+      rows.push([ev.henkilo, ev.tapahtuma, ev.pvm, p.pitaja, p.kyla, p.talo, p.osoite || "", p.maa || "",
+        h ? h.name : "", h ? h.source : "",
+        h ? h.lat.toFixed(6) : "", h ? h.lon.toFixed(6) : "", statusText[statusOf(p)]].map(csvCell).join(";"));
+    });
+  });
+  download("tapahtumat.csv", "﻿" + header + rows.join("\n"), "text/csv;charset=utf-8");
+});
+
+document.getElementById("geojson").addEventListener("click", () => {
+  const features = places.filter(p => p.hits[p.sel]).map(p => {
+    const h = p.hits[p.sel];
+    return {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [+h.lon.toFixed(6), +h.lat.toFixed(6)] },
+      properties: { paikka: placeLabel(p), pitaja: p.pitaja, kyla: p.kyla, talo: p.talo, osoite: p.osoite || "", maa: p.maa || "",
+        nimi: h.name, tyyppi: h.type, alue_aineistossa: h.region, lahde: h.source,
+        varmuus: statusText[statusOf(p)], tarkkuus: h.accuracy, nimilippu: h.link,
+        tapahtumat: p.events.filter(e => e.henkilo || e.tapahtuma)
+          .map(e => [e.pvm, e.tapahtuma, e.henkilo].filter(Boolean).join(" ")) }
+    };
+  });
+  download("paikat.geojson", JSON.stringify({ type: "FeatureCollection", features }, null, 2), "application/geo+json");
+});
+
+document.getElementById("mapimg").addEventListener("click", async () => {
+  const st = document.getElementById("status");
+  st.textContent = "Muodostetaan karttakuvaa…";
+  try {
+    const dataUrl = await domtoimage.toPng(document.getElementById("map"), { bgcolor: "#fff" });
+    const blob = await (await fetch(dataUrl)).blob();
+    const saved = await download("sukupaikat-kartta.png", blob, "image/png");
+    st.textContent = saved ? "Karttakuva tallennettu (" + saved + ")." : "Tallennus peruttu.";
+  } catch (e) {
+    console.error(e);
+    st.textContent = "Karttakuvan tallennus ei onnistunut tällä taustakartalla – vaihda OpenStreetMap-taustaan ja yritä uudelleen, tai ota kuvakaappaus.";
+  }
+});
+
+// ============ Projekti ============
+document.getElementById("saveproj").addEventListener("click", () => {
+  syncPlaces();   // varmista, että poistetut rivit eivät jää projektiin
+  const proj = {
+    app: "sukupaikat", version: APP_VERSION, saved: new Date().toISOString(),
+    events: readEventRows(),
+    places: places.map(p => ({ pitaja: p.pitaja, kyla: p.kyla, talo: p.talo, osoite: p.osoite || "", maa: p.maa || "",
+      hits: p.hits, sel: p.sel, autoConfirmed: p.autoConfirmed, matchKind: p.matchKind, hint: p.hint }))
+  };
+  download("sukupaikat-projekti.json", JSON.stringify(proj, null, 1), "application/json");
+});
+
+document.getElementById("loadproj").addEventListener("click", () => document.getElementById("projFile").click());
+document.getElementById("projFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const proj = JSON.parse(rd.result);
+      if (proj.app !== "sukupaikat") throw new Error("ei sukupaikat-projekti");
+      document.querySelector("#evtable tbody").innerHTML = "";
+      (proj.events || []).forEach(addEventRow);
+      if (!proj.events || !proj.events.length) addEventRow();
+      const evByKey = new Map();
+      (proj.events || []).forEach(ev => {
+        const key = placeKeyOf(ev);
+        if (!evByKey.has(key)) evByKey.set(key, []);
+        evByKey.get(key).push(ev);
+      });
+      places = (proj.places || []).map(p => ({ ...p, fetched: true,
+        searchTerm: p.osoite || p.talo || p.kyla || p.pitaja,
+        events: evByKey.get(placeKeyOf(p)) || [] }))
+        .filter(p => evByKey.has(placeKeyOf(p)));
+      render();
+      renderPersons();
+      document.getElementById("status").textContent = "Projekti avattu (" + (proj.saved || "").slice(0, 10) + ", " + places.length + " paikkaa).";
+    } catch (err) {
+      document.getElementById("status").textContent = "Projektin avaus epäonnistui: " + err.message;
+    }
+    e.target.value = "";
+  };
+  rd.readAsText(f, "UTF-8");
+});
+
+// ============ Alustus ============
+renderPitMeta();
+addEventRow();
+document.getElementById("showRoutes").addEventListener("change", drawRoutes);
+// henkilöluettelo pysyy ajan tasalla, kun rivejä muokataan
+document.getElementById("evtable").addEventListener("change", renderPersons);
+</script>
+</body>
+</html>

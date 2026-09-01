@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sukupaikat kartalle – käyttöohje</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><text y=%2214%22>🗺</text></svg>">
+<style>
+body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:#f4f3ef; color:#2b2b2b; }
+header { background:#1f3a2e; color:#fff; padding:14px 20px; }
+header h1 { margin:0; font-size:1.2rem; font-weight:600; }
+main { max-width:860px; margin:0 auto; background:#fff; padding:24px 28px; border-radius:8px;
+  box-shadow:0 1px 3px rgba(0,0,0,.12); margin-top:16px; margin-bottom:24px; line-height:1.55; font-size:.95rem; }
+h1,h2,h3 { color:#1f3a2e; } h2 { border-bottom:1px solid #dde7df; padding-bottom:4px; margin-top:1.6em; }
+table { border-collapse:collapse; width:100%; font-size:.9rem; }
+th,td { border:1px solid #ddd; padding:6px 9px; text-align:left; } th { background:#e8efe9; }
+code { background:#eef2ee; padding:1px 5px; border-radius:4px; font-size:.88em; }
+a { color:#1f6b3f; }
+.back { display:inline-block; margin:14px 20px 0; }
+@media print { header,.back { display:none; } main { box-shadow:none; } }
+</style>
+</head>
+<body>
+<header><h1>Sukupaikat kartalle – käyttöohje</h1></header>
+<a class="back" href="index.html">&larr; Takaisin ohjelmaan</a>
+<main>
+<h1>Sukupaikat kartalle – käyttöohje</h1>
+<p>Ohjelma hakee paikkojen (kylien, talojen, muiden paikannimien) koordinaatit kolmesta lähdeaineistosta, näyttää ne kartalla ja tallentaa tulokset tiedostoon. Ohjelma on tehty erityisesti sukututkijoiden käyttöön.</p>
+<h2>Lähdeaineistot</h2>
+<table>
+<thead>
+<tr>
+<th>Aineisto</th>
+<th>Sisältö</th>
+<th>Huomioita</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nykyinen nimistö (PNR, MML)</td>
+<td>n. 800 000 nykyistä paikannimeä</td>
+<td>Aluetietona nykykunta (esim. Valkeala→Kouvola)</td>
+</tr>
+<tr>
+<td>Nimiarkisto (NA, Kotus)</td>
+<td>2,7 milj. kansanomaista paikannimeä, kerätty 1900-luvulla</td>
+<td>Pitäjätietona <strong>vanha pitäjäjako</strong> (esim. Valkeala); linkki alkuperäiseen nimilippuun</td>
+</tr>
+<tr>
+<td>Karjalan karttanimet (KK, MML)</td>
+<td>n. 30 000 luovutetun Karjalan paikkaa</td>
+<td>Kattaa luovutetun alueen (esim. Antrea)</td>
+</tr>
+<tr>
+<td>Osoite- ja ulkomaanhaku (OSM)</td>
+<td>Nykyiset katuosoitteet ja ulkomaiset paikat</td>
+<td>OpenStreetMapin Nominatim-haku; käytössä kun rivillä on Osoite- tai Maa-kenttä täytettynä</td>
+</tr>
+</tbody>
+</table>
+<p>Paikannimihaut tehdään Nimisampo-palvelun (nimisampo.fi, Aalto-yliopisto/HY/Kotus) avoimesta rajapinnasta, osoitehaut OpenStreetMapin Nominatim-palvelusta. Osoite haetaan pitäjän nykyisen seuraajakunnan alueelta (esim. pitäjä Valkeala → haku Kouvolasta). Huomaa, että osoitehaku tuntee vain nykyiset kadunnimet – uudelleennimetyt vanhat kadut on selvitettävä itse.</p>
+<p>Aineistot valitaan lomakkeen yläosan valintaruuduilla. Kaikki ovat avointa dataa (CC BY 4.0).</p>
+<h2>Tiedostot</h2>
+<p>Ohjelmaan kuuluu kaksi tiedostoa: <code>index.html</code> sisältää koko ohjelman (lomakkeen, kartan ja tulostaulukon) ja <code>kayttoohje.html</code> tämän käyttöohjeen. Tiedostot tulee sijoittaa samaan hakemistoon, jotta ohjelman käyttöohjelinkki toimii.</p>
+<p>Ohjelma ei vaadi asennuksia: kaikki haut tehdään suoraan selaimesta avoimista verkkopalveluista. Ohjelman voi antaa toiselle käyttäjälle lähettämällä <code>index.html</code>- ja <code>kayttoohje.html</code>-tiedostot, tai sitä voi käyttää suoraan verkossa julkaisuosoitteesta.</p>
+<h2>Vaatimukset</h2>
+<ul>
+<li>Nykyaikainen selain (Chrome, Edge, Firefox, Safari)</li>
+<li>Internet-yhteys (karttapohja, kirjastot ja haku tulevat verkosta)</li>
+</ul>
+<p>Toimii Windowsissa, macOS:ssä ja Linuxissa – mitään ei tarvitse asentaa.</p>
+<h2>Käynnistys</h2>
+<p>Avaa ohjelman verkko-osoite selaimessa, tai jos sinulla on tiedostot omalla koneellasi, kaksoisnapsauta <code>index.html</code>-tiedostoa. Siinä kaikki.</p>
+<h2>Käyttö</h2>
+<p>Aineiston voi syöttää kolmella tavalla (versio 2.1):</p>
+<ol>
+<li><strong>Lomake:</strong> täytä Aineisto-taulukon rivejä (henkilö, tapahtuma, päivämäärä, pitäjä, kylä, talo, osoite, maa) ja lisää rivejä "+ Lisää rivi" -painikkeella. Henkilö-, tapahtuma- ja päivämääräkentät saa jättää tyhjiksi, jos haluaa geokoodata pelkkiä paikkoja. Jos Osoite-kenttä on täytetty (esim. "Valtakatu 1"), paikka haetaan osoitehausta kylähaun sijaan. Jos <strong>Maa-kenttään</strong> annetaan muu maa kuin Suomi (esim. "Ruotsi", "USA"), paikka haetaan OpenStreetMapista koko maailmasta – hyödyllistä siirtolaisten paikoille (esim. kylä/kaupunki "Duluth", maa "USA"; tarkempi haku onnistuu antamalla myös osavaltio tai osoite). Tyhjä Maa-kenttä tarkoittaa Suomea.</li>
+<li><strong>Teksti:</strong> "Tuo tekstistä / tiedostosta" → liitä rivejä muodossa <code>henkilö; tapahtuma; pvm; pitäjä; kylä; talo; osoite; maa</code> tai pelkkiä paikkoja muodossa <code>pitäjä, kylä</code>.</li>
+<li><strong>Tiedosto:</strong> sama muoto .txt- tai .csv-tiedostona (UTF-8). Jos tiedoston ensimmäinen rivi on otsikkorivi (esim. <code>henkilö;tapahtuma;pvm;pitäjä;kylä</code>), ohjelma tunnistaa sen eikä lue sitä datana – ja lisäksi käyttää otsikoita sarakkeiden kohdistamiseen, jolloin sarakkeiden järjestyksellä ei ole väliä ja ylimääräiset sarakkeet ohitetaan. Tunnistettuja otsikkonimiä ovat mm. henkilö/nimi/name, tapahtuma/event, pvm/päivämäärä/date/vuosi, pitäjä/seurakunta/parish/kunta, kylä/village, talo/tila, osoite/address. Näin myös ohjelman itsensä tallentamat paikat.csv- ja tapahtumat.csv-tiedostot kelpaavat sellaisenaan syötteeksi. Otsikoton tiedosto luetaan kenttien järjestyksen mukaan kuten ennenkin.</li>
+</ol>
+<p>Paina sitten <strong>Hae koordinaatit</strong>. Ohjelma kokoaa riveiltä yksilölliset paikat ja hakee kunkin vain kerran (pieni viive hakujen välissä on tahallinen, jotta julkista palvelua ei kuormiteta). Tulokset ilmestyvät karttaan ja taulukkoon; karttamerkin ponnahdusikkuna listaa paikkaan liittyvät henkilöt ja tapahtumat aikajärjestyksessä.</p>
+<h3>Pitäjätaulukko</h3>
+<p>Ohjelmaan on upotettu taulukko entisistä pitäjistä ja kunnista seuraajakuntineen (lähde: Wikipedia, luettelo Suomen entisistä kunnista). Taulukon hakupäivämäärä näkyy Lähdeaineistot-osiossa, ja <strong>Päivitä taulukko</strong> -painike hakee tuoreen version; päivitys tallentuu selaimen muistiin, ei itse tiedostoon, ja käytössä oleva versio päivämäärineen näytetään aina. Taulukkoa käytetään kahteen asiaan: nykynimistön osuma vahvistetaan automaattisesti, jos sen kunta on annetun pitäjän tunnettu seuraajakunta (esim. Valkeala→Kouvola), ja epäonnistuneen haun yhteydessä näytetään opaste ("X liitetty Y:hyn vuonna Z" tai "X on luovutetulla alueella – käytä KK-aineistoa"). Taulukko on johdettu Wikipedian luettelosta automaattisesti, joten yksittäinen liitostieto voi olla epätarkka – etenkin jos pitäjä on jaettu usean kunnan kesken tai kunnan nimi on otettu myöhemmin uudelleen käyttöön. Opaste on tarkoitettu vihjeeksi, ei virallisiksi lähdetiedoksi.</p>
+<h2>Tulosten tulkinta</h2>
+<p>Taulukon rivin reunaväri ja Varmuus-sarake kertovat tilanteen:</p>
+<ul>
+<li><strong>Vihreä / varma</strong> – täsmälleen yksi osuma, TAI annettu pitäjä täsmää aineiston pitäjätietoon, jolloin oikea osuma valitaan automaattisesti.</li>
+<li><strong>Oranssi / epävarma – tarkista</strong> – useita osumia eikä pitäjätäsmäystä. Valitse oikea rivin pudotusvalikosta; valinta päivittää kartan ja vientitiedostot.</li>
+<li><strong>Punainen / ei löytynyt</strong> – nimeä ei löytynyt valituista aineistoista.</li>
+</ul>
+<h3>Lähdemerkinnät</h3>
+<p>Tulostaulukon Lähde-sarake ja CSV-tiedostojen lähde-kenttä kertovat lyhenteellä, mistä aineistosta valittu osuma on peräisin. Sama lyhenne näkyy värillisenä merkkinä taulukossa ja karttamerkin ponnahdusikkunassa:</p>
+<table>
+<thead>
+<tr>
+<th>Merkintä</th>
+<th>Aineisto</th>
+<th>Mitä tarkoittaa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PNR</strong> (vihreä)</td>
+<td>Maanmittauslaitoksen paikannimirekisteri</td>
+<td>Virallinen nykyinen paikannimistö. Aluetietona nykykunta (esim. Valkeala→Kouvola). Sijainti on yleensä tarkin.</td>
+</tr>
+<tr>
+<td><strong>NA</strong> (violetti)</td>
+<td>Kotuksen Nimiarkisto</td>
+<td>Kansalaisilta 1900-luvulla kerätyt paikannimet. Pitäjätietona vanha pitäjäjako. Mukana keruuvuosi ja linkki alkuperäiseen nimilippuun; sijainti on keruukartan ruudun tarkkuudella, joskus vain pitäjän tarkkuudella.</td>
+</tr>
+<tr>
+<td><strong>KK</strong> (sininen)</td>
+<td>Maanmittauslaitoksen Karjalan karttanimet</td>
+<td>Luovutetun Karjalan paikat vanhoilta kartoilta. Pitäjätietona vanha pitäjä (esim. Antrea). Ainoa lähde luovutetun alueen paikoille.</td>
+</tr>
+<tr>
+<td><strong>OSM</strong> (kellanruskea)</td>
+<td>OpenStreetMap (Nominatim)</td>
+<td>Nykyisten katuosoitteiden haku Suomessa sekä ulkomaisten paikkojen haku koko maailmasta. Käytössä, kun rivillä on Osoite- tai Maa-kenttä täytettynä.</td>
+</tr>
+</tbody>
+</table>
+<p>Lisätieto-sarakkeessa on Nimiarkiston osumille keruuvuosi, linkki alkuperäiseen nimilippuun (nimiarkisto.fi) ja sijaintitarkkuuden kuvaus (vie hiiri "tarkkuus ⓘ" -tekstin päälle).</p>
+<p>Kartalla merkin <strong>täyttöväri</strong> kertoo tapahtumatyypin: vihreä = syntymä, turkoosi = kaste, sininen = asuinpaikka, pinkki = avioliitto, tumma harmaa = kuolinpaikka, ruskea = hautapaikka, harmaa = muu tai pelkkä paikka. Jos samassa paikassa on monenlaisia tapahtumia, väri tulee varhaisimmasta; ponnahdusikkuna listaa kaikki. Merkin <strong>reunus</strong> kertoo varmuuden: valkoinen = varma, oranssi = tarkista valinta. Selite näkyy kartan alla. Pistettä napsauttamalla näet tiedot. Kartan oikean yläkulman tasovalikosta voi vaihtaa taustakartaksi historiallisen <strong>Senaatin kartaston</strong> (Etelä-Suomi, 1800–1900-luku) tai <strong>Karjalan kartat</strong> (luovutettu alue, 1:100 000) – hyödyllisiä etenkin Karjalan paikkoja tarkistettaessa. Historialliset kartat latautuvat hitaammin kuin nykykartta.</p>
+<p>Koordinaatit annetaan kahdessa muodossa: ETRS-TM35FIN (N, E – suomalainen tasokoordinaatisto, CSV-tiedostossa) ja WGS84 (lat, lon – GPS-muoto, jota Google Maps ja useimmat sukututkimusohjelmat käyttävät).</p>
+<h2>Tulosten tallennus</h2>
+<ul>
+<li><strong>Paikat CSV</strong> (<code>paikat.csv</code>) – puolipiste-eroteltu, UTF-8; aukeaa suomalaisessa Excelissä. Yksi rivi per paikka koordinaatteineen ja lähdetietoineen.</li>
+<li><strong>Tapahtumat CSV</strong> (<code>tapahtumat.csv</code>) – yksi rivi per henkilö-tapahtuma koordinaatteineen; sopii sukutietokantaan vientiin.</li>
+<li><strong>GeoJSON</strong> (<code>paikat.geojson</code>) – karttatiedosto esim. QGIS- tai Google My Maps -käyttöön (WGS84), tapahtumat ominaisuuksina.</li>
+<li><strong>Karttakuva</strong> – tallentaa karttanäkymän merkkeineen PNG-kuvaksi. Jos tallennus ei onnistu historiallisella taustakartalla, vaihda OpenStreetMap-taustaan ja yritä uudelleen.</li>
+<li><strong>Tallenna/Avaa projekti</strong> – tallentaa koko aineiston, haetut koordinaatit ja tekemäsi valinnat JSON-tiedostoksi, jonka voi avata myöhemmin ilman uusia hakuja.</li>
+</ul>
+<p>Kaikissa tallennuksissa kysytään tiedoston nimi ja tallennuspaikka (Chrome/Edge: tallennusikkuna; muissa selaimissa kysytään nimi ja tiedosto menee latauskansioon). Oletusnimet ovat ennallaan (paikat.csv, tapahtumat.csv, paikat.geojson, sukupaikat-kartta.png, sukupaikat-projekti.json).</p>
+<p><strong>Huomautus tallennusikkunan varoituksesta:</strong> Chrome/Edge näyttää tallennusikkunan yläreunassa selaimen oman ilmoituksen "Sivusto voi nähdä tekemäsi muokkaukset". Se on selaimen vakiomuotoinen turvailmoitus, joka tulee aina, kun verkkosivu käyttää tallennusikkunaa, eikä sitä voi poistaa. Ilmoitus on tässä tapauksessa harmiton: ohjelma vain kirjoittaa valitsemasi tiedoston kerran eikä lue koneeltasi mitään muuta.</p>
+<h2>Rajoitukset</h2>
+<ul>
+<li>Nykyinen nimistö (MML) kuvaa nykytilannetta: kuntana näkyy nykykunta, ei historiallinen pitäjä. Nimiarkisto ja Karjalan kartat käyttävät vanhaa pitäjäjakoa.</li>
+<li>Nimiarkiston kortit on paikannettu keruukarttojen ruutujen tarkkuudella – osalla sijainti on vain pitäjän tarkkuudella. Tarkkuustieto näkyy Lisätieto-sarakkeessa ja CSV:n tarkkuus-sarakkeessa.</li>
+<li>Kadonneet tai nimensä vaihtaneet talot ja torpat eivät välttämättä löydy mistään aineistosta.</li>
+</ul>
+<h2>Vianetsintä</h2>
+<table>
+<thead>
+<tr>
+<th>Oire</th>
+<th>Ratkaisu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Punainen virheilmoitus yhteydestä</td>
+<td>Tarkista internet-yhteys; nimisampo.fi voi myös olla tilapäisesti poissa käytöstä</td>
+</tr>
+<tr>
+<td>Sivu näyttää käyttäytyvän vanhalla tavalla</td>
+<td>Pakota päivitys: Ctrl+F5 (macOS: Cmd+Shift+R)</td>
+</tr>
+<tr>
+<td>Kartta tai painikkeet eivät toimi</td>
+<td>Selain on voinut estää verkkokirjastojen latauksen – katso konsoli (F12)</td>
+</tr>
+<tr>
+<td>Historiallinen taustakartta ei näy</td>
+<td>Taso latautuu hitaasti ja kattaa vain Etelä-Suomen/Karjalan; lähennä oikealle alueelle</td>
+</tr>
+</tbody>
+</table>
+<h2>Projektit ja tietojen karttuminen</h2>
+<p>Ohjelmalla ei ole piilotettua tietokantaa: kaikki tieto on sivun muistissa ja tallentuu vain, kun tallennat projektin JSON-tiedostoksi. <strong>Yksi projekti = yksi tiedosto</strong> – nimeä esim. <code>suku-virtanen.json</code> ja <code>suku-lahtinen.json</code>. Projektien välillä siirrytään "Avaa projekti" -painikkeella, ja uusi projekti aloitetaan "Tyhjennä (uusi projekti)" -painikkeella. Ainoa selaimeen (ei tiedostoon) tallentuva asia on päivitetty pitäjätaulukko, joka on yhteinen kaikille projekteille.</p>
+<p>Haku on <strong>karttuva</strong>: kun lisäät aineistoon rivejä ja painat "Hae koordinaatit", verkosta haetaan vain uudet paikat – jo haetut koordinaatit ja tekemäsi valinnat säilyvät. Sama paikka geokoodataan vain kerran, vaikka henkilöitä olisi siinä monta.</p>
+<h2>Aineiston muokkaus ja henkilöt</h2>
+<p>Aineistorivejä voi muokata suoraan taulukossa (myös tuonnin jälkeen), poistaa rivin ✕-painikkeella tai poistaa <strong>koko henkilön kaikki rivit</strong> yhdellä painalluksella Henkilöt-luettelosta taulukon alta. Paikat, kartta ja tallennettava projekti pysyvät automaattisesti ajan tasalla rivien kanssa: poistetun henkilön paikat katoavat kartalta ja projektista, mutta paikka säilyy, jos joku toinen henkilö (tai paikkarivi) viittaa siihen edelleen. Rivin paikkatietojen (pitäjä/kylä/talo/osoite) muokkauksen jälkeen paina "Hae koordinaatit" – vain muuttunut paikka haetaan uudelleen.</p>
+<h2>Henkilöiden reitit</h2>
+<p>Kun aineistossa on henkilöitä, joilla on päivämäärällisiä tapahtumia useassa paikassa, ohjelma piirtää kartalle katkoviivat ja nuolet saman henkilön ajallisesti peräkkäisten paikkojen välille (esim. syntymäpaikasta asuinpaikkaan ja kuolinpaikkaan). Kullakin henkilöllä on oma värinsä; selite näkyy kartan alla, ja viivan päällä hover kertoo henkilön ja tapahtumat. Toiminnon saa pois päältä kartan alla olevasta valintaruudusta. Aikajärjestykseen kelpaavat päivämäärät muodoissa <code>12.3.1834</code>, <code>3.1834</code> ja <code>1834</code> – ilman päivämäärää oleva tapahtuma jää reitin ulkopuolelle (paikkamerkki näkyy silti).</p>
+<h2>Aineistolähteet ja lisenssit</h2>
+<p>Paikannimet: Maanmittauslaitoksen paikannimirekisteri ja Karjalan karttanimet sekä Kotuksen Nimiarkisto (kaikki CC BY 4.0) Nimisampo-palvelun kautta (Aalto-yliopisto, Helsingin yliopisto, Kotus). Osoitehaku: © OpenStreetMapin tekijät, Nominatim-palvelu (ODbL). Pitäjätaulukko: Wikipedia, Luettelo Suomen entisistä kunnista (CC BY-SA). Karttapohjat: © OpenStreetMapin tekijät; historialliset kartat MapWarper-palvelusta (mapwarper.onki.fi). Kirjastot: Leaflet, proj4js ja dom-to-image (avoin lähdekoodi). Käytä hakuja kohtuullisesti – kyseessä ovat julkiset palvelut.</p>
+<hr />
+<p>Tekijä: Jari Aro. Lisenssi: GPL-3.0.</p>
+</main>
+</body>
+</html>
