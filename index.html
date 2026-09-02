@@ -35,8 +35,9 @@
   table { width: 100%; border-collapse: collapse; font-size: .84rem; background: #fff; }
   th, td { padding: 5px 6px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
   th { background: #e8efe9; }
-  #evtable input, #evtable select { width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 3px 5px; font-size: .84rem; }
-  #evtable td.c-tap { min-width: 105px; } #evtable td.c-del { width: 30px; }
+  .frow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .frow label { flex: 1 1 110px; display: flex; flex-direction: column; font-size: .72rem; color: #556; gap: 2px; }
+  .frow input, .frow select { width: 100%; border: 1px solid #bbb; border-radius: 4px; padding: 5px 7px; font-size: .88rem; }
   #results { margin-top: 14px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   tr.ok td:first-child { border-left: 4px solid #2e8b57; }
   tr.unsure td:first-child { border-left: 4px solid #e0a13c; }
@@ -54,40 +55,46 @@
   .pithint { color: #8a5a00; }
   a { color: #1f6b3f; }
   input[type=file] { font-size: .8rem; }
+  .cbi { margin-right: 10px; white-space: nowrap; cursor: pointer; }
+  .panel.right { position: sticky; top: 8px; align-self: flex-start; }
+  tr.pending td:first-child { border-left: 4px solid #999; }
+  tr.evsub td { border-bottom: 1px solid #ddd; padding-top: 2px; background: #fafaf7; }
+  .evchip { display: inline-block; background: #eef2ee; border-radius: 10px; padding: 1px 4px 1px 8px; margin: 1px 4px 1px 0; font-size: .78rem; }
+  .evchip.editing { background: #dcebe0; outline: 1px solid #1f6b3f; }
+  .chipbtn { background: none; border: 0; cursor: pointer; padding: 0 3px; margin: 0; font-size: .8rem; color: #4a6a8a; }
+  .chipbtn:hover { color: #17532f; background: none; }
+  #results { font-size: .8rem; }
 </style>
 </head>
 <body>
 <header>
   <h1>Sukupaikat kartalle <small id="version"></small></h1>
-  <p>Kirjoita taulukkoon paikka &ndash; pit&auml;j&auml; ja kyl&auml;, talo tai osoite &ndash; ja paina <strong>Hae koordinaatit</strong>:
-  ohjelma hakee koordinaatit ja merkitsee paikan kartalle. Henkil&ouml;n, tapahtuman ja p&auml;iv&auml;m&auml;&auml;r&auml;n voi lis&auml;t&auml; halutessaan,
-  jolloin saman henkil&ouml;n paikat yhdistet&auml;&auml;n nuolin.
+  <p>Kirjoita lomakkeeseen paikka &ndash; pit&auml;j&auml; ja kyl&auml;, talo tai osoite &ndash; ja paina <strong>Lis&auml;&auml; aineistoon</strong>.
+  Paina sitten <strong>Hae koordinaatit</strong>: ohjelma hakee koordinaatit ja merkitsee paikat kartalle.
+  Henkil&ouml;n, tapahtuman ja p&auml;iv&auml;m&auml;&auml;r&auml;n voi lis&auml;t&auml; halutessaan.
   <a href="kayttoohje.html" target="_blank" style="color:#cfe8d8">Tarkempi k&auml;ytt&ouml;ohje</a></p>
 </header>
 
 <div class="wrap">
   <div class="panel left">
-    <fieldset>
-      <legend>L&auml;hdeaineistot</legend>
-      <label class="cb"><input type="checkbox" id="src-pnr" checked> Nykyinen nimist&ouml; (MML:n paikannimirekisteri)</label>
-      <label class="cb"><input type="checkbox" id="src-na" checked> Nimiarkisto, vanha pit&auml;j&auml;jako (Kotus)</label>
-      <label class="cb"><input type="checkbox" id="src-kk" checked> Luovutetun Karjalan karttanimet (MML)</label>
-      <label class="cb"><input type="checkbox" id="src-osm" checked> Osoite- ja ulkomaanhaku (OpenStreetMap Nominatim)</label>
-      <div class="meta" id="pitMeta"></div>
-    </fieldset>
 
     <fieldset>
-      <legend>Aineisto</legend>
-      <div style="overflow-x:auto">
-      <table id="evtable">
-        <thead><tr><th>Henkil&ouml;</th><th>Tapahtuma</th><th>P&auml;iv&auml;m&auml;&auml;r&auml;</th><th>Pit&auml;j&auml;</th><th>Kyl&auml;</th><th>Talo</th><th>Osoite</th><th>Maa</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <legend>1. Sy&ouml;t&auml; aineisto</legend>
+      <div class="frow">
+        <label style="flex:2 1 160px">Henkil&ouml;<input id="in-hen"></label>
+        <label>Tapahtuma<select id="in-tap"></select></label>
+        <label>P&auml;iv&auml;m&auml;&auml;r&auml;<input id="in-pvm" placeholder="esim. 12.3.1834"></label>
       </div>
-      <button id="addRow" class="secondary">+ Lis&auml;&auml; rivi</button>
+      <div class="frow">
+        <label>Pit&auml;j&auml;<input id="in-pit"></label>
+        <label>Kyl&auml;<input id="in-kyl"></label>
+        <label>Talo<input id="in-tal"></label>
+        <label>Osoite<input id="in-oso" placeholder="esim. Valtakatu 1"></label>
+        <label>Maa<input id="in-maa" placeholder="tyhj&auml; = Suomi"></label>
+      </div>
+      <button id="addRow">Lis&auml;&auml; aineistoon</button>
+      <button id="cancelEdit" class="secondary" style="display:none">Peruuta muokkaus</button>
       <button id="toggleImport" class="secondary">Tuo tekstist&auml; / tiedostosta</button>
-      <button id="clearRows" class="secondary">Tyhjenn&auml; (uusi projekti)</button>
-      <div id="personBox" class="meta"></div>
       <div id="importBox">
         <p class="hint" style="margin:6px 0 4px">Liit&auml; rivej&auml; muodossa <code>henkil&ouml;; tapahtuma; pvm; pit&auml;j&auml;; kyl&auml;; talo; osoite; maa</code> tai pelkki&auml; paikkoja <code>pit&auml;j&auml;, kyl&auml;</code> &ndash; tai valitse .txt/.csv-tiedosto.</p>
         <textarea id="importText" placeholder="Matti Mattinen; syntym&auml;; 12.3.1834; Valkeala; Inkeril&auml;
@@ -95,24 +102,51 @@ Matti Mattinen; kuolinpaikka; 1901; Antrea; Kavantsaari
 Sippola, Liikkala"></textarea>
         <div><input type="file" id="importFile" accept=".txt,.csv"> <button id="doImport" class="small">Lue aineisto</button></div>
       </div>
+      <div class="meta" style="margin-top:6px">L&auml;hdeaineistot:
+        <label class="cbi"><input type="checkbox" id="src-pnr" checked> nykynimist&ouml; (PNR)</label>
+        <label class="cbi"><input type="checkbox" id="src-na" checked> Nimiarkisto (NA)</label>
+        <label class="cbi"><input type="checkbox" id="src-kk" checked> Karjala (KK)</label>
+        <label class="cbi"><input type="checkbox" id="src-osm" checked> osoitteet ja ulkomaat (OSM)</label>
+      </div>
+      <div class="meta" id="pitMeta"></div>
     </fieldset>
 
-    <div>
-      <button id="run">Hae koordinaatit</button>
-      <button id="loadproj" class="secondary">Avaa projekti</button>
-      <button id="saveproj" class="secondary" disabled>Tallenna projekti</button>
-    </div>
-    <div>
-      <button id="csv" class="secondary" disabled title="Tallentaa paikat koordinaatteineen taulukkona (Excel)">Tallenna paikat (CSV)</button>
-      <button id="evcsv" class="secondary" disabled title="Tallentaa henkilöiden tapahtumat koordinaatteineen taulukkona (Excel/sukutietokanta)">Tallenna tapahtumat (CSV)</button>
-      <button id="geojson" class="secondary" disabled title="Tallentaa paikat karttaohjelmien ymmärtämänä tiedostona (esim. QGIS, Google My Maps)">Tallenna kartta-aineisto (GeoJSON)</button>
-      <button id="mapimg" class="secondary" disabled title="Tallentaa karttanäkymän merkkeineen kuvatiedostona">Tallenna kuva kartasta (PNG)</button>
-    </div>
-    <input type="file" id="projFile" accept=".json" style="display:none">
+    <button id="run">2. Hae koordinaatit</button>
     <div id="status"></div>
     <div id="netError" class="error">
       Hakupalveluun (nimisampo.fi) ei saatu yhteytt&auml;. Tarkista internet-yhteys ja yrit&auml; hetken kuluttua uudelleen.
     </div>
+
+    <fieldset>
+      <legend>3. Tarkista ja korjaa</legend>
+      <div id="personBox" class="meta"></div>
+      <div style="max-height:340px;overflow:auto">
+        <table id="results" style="display:none">
+          <thead><tr><th>Paikka</th><th>Osuma / valinta</th><th>Varmuus</th><th>Lis&auml;tieto</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin:4px 0 0">Pudotusvalikon vaihto n&auml;kyy heti kartalla. Rivin tapahtumista ✎ palauttaa tiedot lomakkeeseen, ✕ poistaa rivin.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Projekti</legend>
+      <button id="loadproj" class="secondary">Avaa projekti</button>
+      <button id="saveproj" class="secondary" disabled>Tallenna projekti</button>
+      <button id="clearRows" class="secondary">Uusi projekti (tyhjenn&auml;)</button>
+      <span id="dirtyInfo" class="meta" style="margin-left:8px"></span>
+      <input type="file" id="projFile" accept=".json" style="display:none">
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Tulosta tiedostot</legend>
+      <button id="csv" class="secondary" disabled title="Tallentaa paikat koordinaatteineen taulukkona (Excel)">Paikat (CSV)</button>
+      <button id="evcsv" class="secondary" disabled title="Tallentaa henkil&ouml;iden tapahtumat koordinaatteineen taulukkona (Excel/sukutietokanta)">Tapahtumat (CSV)</button>
+      <button id="geojson" class="secondary" disabled title="Tallentaa paikat karttaohjelmien ymm&auml;rt&auml;m&auml;n&auml; tiedostona (esim. QGIS, Google My Maps)">Kartta-aineisto (GeoJSON)</button>
+      <button id="mapimg" class="secondary" disabled title="Tallentaa karttan&auml;kym&auml;n merkkeineen kuvatiedostona">Kuva kartasta (PNG)</button>
+      <button id="maphtml" class="secondary" disabled title="Tallentaa itsen&auml;isen karttasivun, jonka voi avata selaimessa ja jakaa: zoomattava, tiedot n&auml;kyv&auml;t hiirell&auml;">Interaktiivinen kartta (HTML)</button>
+    </fieldset>
+
     <p class="hint">Pit&auml;j&auml;n t&auml;sm&auml;tess&auml; osuma valitaan automaattisesti. Osoite-kentt&auml; hakee nykyisen katuosoitteen, Maa-kentt&auml; (esim. "USA") paikan koko maailmasta.
     Historialliset taustakartat l&ouml;ytyv&auml;t kartan tasovalikosta. Tarkemmin: <a href="kayttoohje.html" target="_blank">k&auml;ytt&ouml;ohje</a>.</p>
   </div>
@@ -122,15 +156,6 @@ Sippola, Liikkala"></textarea>
     <div id="typeLegend" class="meta"></div>
     <div id="routeLegend" class="meta"></div>
   </div>
-</div>
-
-<div class="tablewrap">
-  <table id="results" style="display:none">
-    <thead>
-      <tr><th>Paikka</th><th>Osuma / valinta</th><th>Tyyppi</th><th>Alue aineistossa</th><th>L&auml;hde</th><th>Lat</th><th>Lon</th><th>Varmuus</th><th>Tapahtumia</th><th>Lis&auml;tieto</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
 </div>
 
 <footer style="padding:12px 20px 18px;font-size:.78rem;color:#666;border-top:1px solid #ddd">
@@ -169,7 +194,15 @@ Sippola, Liikkala"></textarea>
 //   v2.9.2  Painikkeiden ryhmittely: Hae + projektit ylärivillä, tallennusvaihtoehdot
 //           selkokielisin tekstein omalla rivillään
 //   v2.9.3  Tiedostonimi index.html (GitHub Pages -julkaisua varten), tekijä- ja lisenssitiedot
-const APP_VERSION = "2.9.3";
+//   v2.10 Syöttö uudistettu: väljä lomake (kokonaiset kentät) + tiivis rivilista, jonka
+//         riviä napsauttamalla tiedot palaavat lomakkeeseen muokattaviksi
+//   v2.10.1 Lomake tyhjenee, kun rivi on lisätty aineistoon
+//   v2.11 Käyttöliittymä järjestetty käyttöprosessin mukaan: 1 syöttö, 2 haku, 3 yhdistetty
+//         tarkistuslista (aineisto + osumavalinnat + rivitoiminnot), 4 projekti, 5 tulosteet;
+//         kartta pysyy näkyvissä vieritettäessä; tallentamattomista muutoksista huomautus
+//   v2.12 Interaktiivisen karttasivun (HTML) tulostus: itsenäinen, zoomattava karttatiedosto,
+//         jossa paikkojen tiedot näkyvät hiirellä osoittamalla
+const APP_VERSION = "2.12";
 document.getElementById("version").textContent = "v" + APP_VERSION;
 
 proj4.defs("EPSG:3067", "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
@@ -355,12 +388,7 @@ function dateKey(pvm) {
   return y * 10000 + mo * 100 + d;
 }
 
-function drawRoutes() {
-  routeLayer.clearLayers();
-  const legend = document.getElementById("routeLegend");
-  legend.innerHTML = "";
-  if (!document.getElementById("showRoutes").checked) return;
-
+function computeRouteSegments() {
   const persons = new Map();
   places.forEach(p => {
     const hit = p.hits[p.sel];
@@ -374,9 +402,8 @@ function drawRoutes() {
         txt: [ev.pvm, ev.tapahtuma].filter(Boolean).join(" ") + " – " + placeLabel(p) });
     });
   });
-
+  const segments = [], legendRows = [];
   let ci = 0;
-  const legendRows = [];
   persons.forEach((pts, name) => {
     pts.sort((a, b) => a.k - b.k);
     let drew = false;
@@ -384,20 +411,11 @@ function drawRoutes() {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
       if (Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6) continue;
-      L.polyline([[a.lat, a.lon], [b.lat, b.lon]],
-        { color: col, weight: 2.5, opacity: .85, dashArray: "7 5" })
-        .bindTooltip(esc(name) + ": " + esc(a.txt) + " → " + esc(b.txt), { sticky: true })
-        .addTo(routeLayer);
-      // nuolenkärki segmentin keskelle, käännettynä kulkusuuntaan
       const dx = (b.lon - a.lon) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
       const dy = a.lat - b.lat;   // ruutukoordinaatiston y kasvaa alaspäin
       const deg = Math.atan2(dy, dx) * 180 / Math.PI;
-      L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], {
-        interactive: false,
-        icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9],
-          html: '<div style="transform:rotate(' + deg.toFixed(1) + 'deg);color:' + col +
-                ';font-size:15px;line-height:18px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff">➤</div>' })
-      }).addTo(routeLayer);
+      segments.push({ a: [a.lat, a.lon], b: [b.lat, b.lon], c: col, deg: +deg.toFixed(1),
+        t: esc(name) + ": " + esc(a.txt) + " → " + esc(b.txt) });
       drew = true;
     }
     if (drew) {
@@ -406,7 +424,26 @@ function drawRoutes() {
       ci++;
     }
   });
-  legend.innerHTML = legendRows.join(" ");
+  return { segments, legendRows };
+}
+
+function drawRoutes() {
+  routeLayer.clearLayers();
+  const legend = document.getElementById("routeLegend");
+  legend.innerHTML = "";
+  if (!document.getElementById("showRoutes").checked) return;
+  const rt = computeRouteSegments();
+  rt.segments.forEach(s => {
+    L.polyline([s.a, s.b], { color: s.c, weight: 2.5, opacity: .85, dashArray: "7 5" })
+      .bindTooltip(s.t, { sticky: true }).addTo(routeLayer);
+    L.marker([(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2], {
+      interactive: false,
+      icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9],
+        html: '<div style="transform:rotate(' + s.deg + 'deg);color:' + s.c +
+              ';font-size:15px;line-height:18px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff">➤</div>' })
+    }).addTo(routeLayer);
+  });
+  legend.innerHTML = rt.legendRows.join(" ");
 }
 
 // ============ Aineistotaulukko ============
@@ -416,36 +453,65 @@ function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").repla
 function nv(x) { return x && x !== "-" ? x : ""; }
 function toETRS(lat, lon) { const [e, n] = proj4("EPSG:4326", "EPSG:3067", [lon, lat]); return { e, n }; }
 
-function addEventRow(vals) {
+// Aineisto pidetään taulukossa (ei DOM-kentissä); lomake toimii syöttöön ja muokkaukseen.
+let eventRows = [];
+let editIndex = -1;
+
+function normRow(vals) {
   vals = vals || {};
-  const tb = document.querySelector("#evtable tbody");
-  const tr = document.createElement("tr");
-  tr.innerHTML =
-    '<td><input class="f-hen" value="' + esc(vals.henkilo) + '"></td>' +
-    '<td class="c-tap"><select class="f-tap">' + EVENT_TYPES.map(t =>
-      '<option value="' + t + '"' + (t === (vals.tapahtuma || "") ? " selected" : "") + ">" + (t || "–") + "</option>").join("") + "</select></td>" +
-    '<td><input class="f-pvm" value="' + esc(vals.pvm) + '" placeholder="esim. 12.3.1834"></td>' +
-    '<td><input class="f-pit" value="' + esc(vals.pitaja) + '"></td>' +
-    '<td><input class="f-kyl" value="' + esc(vals.kyla) + '"></td>' +
-    '<td><input class="f-tal" value="' + esc(vals.talo) + '"></td>' +
-    '<td><input class="f-oso" value="' + esc(vals.osoite) + '" placeholder="esim. Valtakatu 1"></td>' +
-    '<td><input class="f-maa" value="' + esc(vals.maa) + '" placeholder="tyhjä = Suomi"></td>' +
-    '<td class="c-del"><button class="del" title="Poista rivi">✕</button></td>';
-  tr.querySelector(".del").addEventListener("click", () => { tr.remove(); syncPlaces(); });
-  tb.appendChild(tr);
+  return { henkilo: (vals.henkilo || "").trim(), tapahtuma: (vals.tapahtuma || "").trim(),
+    pvm: (vals.pvm || "").trim(), pitaja: (vals.pitaja || "").trim(), kyla: (vals.kyla || "").trim(),
+    talo: (vals.talo || "").trim(), osoite: (vals.osoite || "").trim(), maa: (vals.maa || "").trim() };
+}
+
+function addEventRow(vals) {
+  const r = normRow(vals);
+  if (r.pitaja || r.kyla || r.talo || r.osoite) eventRows.push(r);
 }
 
 function readEventRows() {
-  return [...document.querySelectorAll("#evtable tbody tr")].map(tr => ({
-    henkilo: tr.querySelector(".f-hen").value.trim(),
-    tapahtuma: tr.querySelector(".f-tap").value,
-    pvm: tr.querySelector(".f-pvm").value.trim(),
-    pitaja: tr.querySelector(".f-pit").value.trim(),
-    kyla: tr.querySelector(".f-kyl").value.trim(),
-    talo: tr.querySelector(".f-tal").value.trim(),
-    osoite: tr.querySelector(".f-oso").value.trim(),
-    maa: tr.querySelector(".f-maa").value.trim()
-  })).filter(r => r.pitaja || r.kyla || r.talo || r.osoite);
+  return eventRows.map(r => ({ ...r }));
+}
+
+function readForm() {
+  return normRow({
+    henkilo: document.getElementById("in-hen").value, tapahtuma: document.getElementById("in-tap").value,
+    pvm: document.getElementById("in-pvm").value, pitaja: document.getElementById("in-pit").value,
+    kyla: document.getElementById("in-kyl").value, talo: document.getElementById("in-tal").value,
+    osoite: document.getElementById("in-oso").value, maa: document.getElementById("in-maa").value });
+}
+
+function fillForm(r) {
+  document.getElementById("in-hen").value = r.henkilo || "";
+  document.getElementById("in-tap").value = EVENT_TYPES.includes(r.tapahtuma) ? r.tapahtuma : "";
+  document.getElementById("in-pvm").value = r.pvm || "";
+  document.getElementById("in-pit").value = r.pitaja || "";
+  document.getElementById("in-kyl").value = r.kyla || "";
+  document.getElementById("in-tal").value = r.talo || "";
+  document.getElementById("in-oso").value = r.osoite || "";
+  document.getElementById("in-maa").value = r.maa || "";
+}
+
+function setEditMode(i) {
+  editIndex = i;
+  document.getElementById("addRow").textContent = i >= 0 ? "Tallenna muutos" : "Lisää aineistoon";
+  document.getElementById("cancelEdit").style.display = i >= 0 ? "" : "none";
+  renderEvList();
+}
+
+function renderEvList() { render(); }
+
+function eventLabel(ev) {
+  return [ev.pvm, ev.tapahtuma, ev.henkilo].filter(Boolean).join(" ") || "paikkarivi";
+}
+
+function markDirty() {
+  const el = document.getElementById("dirtyInfo");
+  if (el) el.innerHTML = '<span style="color:#b0554f">● tallentamattomia muutoksia</span>';
+}
+function markSaved(text) {
+  const el = document.getElementById("dirtyInfo");
+  if (el) el.textContent = text || "";
 }
 
 function placeKeyOf(o) {
@@ -483,20 +549,47 @@ function renderPersons() {
   ).join(" ");
   box.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => {
     const name = b.getAttribute("data-p");
-    [...document.querySelectorAll("#evtable tbody tr")].forEach(tr => {
-      if (tr.querySelector(".f-hen").value.trim() === name) tr.remove();
-    });
-    if (!document.querySelector("#evtable tbody tr")) addEventRow();
+    eventRows = eventRows.filter(r => r.henkilo !== name);
+    markDirty();
+    setEditMode(-1);
+    renderEvList();
     syncPlaces();
     document.getElementById("status").textContent = "Henkilön " + name + " rivit poistettu; muiden henkilöiden yhteiset paikat säilyivät.";
   }));
 }
 
-document.getElementById("addRow").addEventListener("click", () => addEventRow());
+document.getElementById("addRow").addEventListener("click", () => {
+  const r = readForm();
+  if (!(r.pitaja || r.kyla || r.talo || r.osoite)) {
+    document.getElementById("status").textContent = "Anna vähintään yksi paikkatieto (pitäjä, kylä, talo tai osoite).";
+    return;
+  }
+  if (editIndex >= 0) {
+    eventRows[editIndex] = r;
+    markDirty();
+    document.getElementById("status").textContent = "Rivin muutos tallennettu.";
+    setEditMode(-1);
+    syncPlaces();
+  } else {
+    eventRows.push(r);
+    markDirty();
+    fillForm({});
+    document.getElementById("in-hen").focus();
+    document.getElementById("status").textContent = "Rivi lisätty aineistoon (" + eventRows.length + " riviä).";
+    renderEvList();
+  }
+});
+document.getElementById("cancelEdit").addEventListener("click", () => {
+  fillForm({});
+  setEditMode(-1);
+});
 document.getElementById("clearRows").addEventListener("click", () => {
-  document.querySelector("#evtable tbody").innerHTML = ""; addEventRow();
+  eventRows = [];
+  fillForm({});
+  setEditMode(-1);
   places = [];
-  render(); renderPersons();
+  markSaved("");
+  render();
   document.getElementById("status").textContent = "Aineisto tyhjennetty – voit aloittaa uuden projektin.";
 });
 document.getElementById("toggleImport").addEventListener("click", () => {
@@ -564,11 +657,12 @@ document.getElementById("doImport").addEventListener("click", () => {
   const done = n => { document.getElementById("status").textContent = "Luettu " + n + " riviä aineistoon."; };
   if (f) {
     const rd = new FileReader();
-    rd.onload = () => { done(importLines(rd.result)); renderPersons(); };
+    rd.onload = () => { done(importLines(rd.result)); markDirty(); renderEvList(); };
     rd.readAsText(f, "UTF-8");
   } else {
     done(importLines(document.getElementById("importText").value));
-    renderPersons();
+    markDirty();
+    renderEvList();
   }
 });
 
@@ -660,31 +754,42 @@ const statusText = { ok: "varma", unsure: "epävarma – tarkista", miss: "ei l�
 
 function placeLabel(p) { return [p.pitaja, p.kyla, p.talo, p.osoite, p.maa].filter(Boolean).join(", "); }
 
-function eventsHtml(p) {
-  const evs = p.events.filter(e => e.henkilo || e.tapahtuma || e.pvm);
-  if (!evs.length) return "";
-  return evs.map(e => "• " + esc([e.pvm, e.tapahtuma, e.henkilo].filter(Boolean).join(" ")))
-    .join("<br>");
-}
-
 function render() {
   const tbody = document.querySelector("#results tbody");
   tbody.innerHTML = "";
   markerLayer.clearLayers();
   const bounds = [];
+  const pmap = new Map(places.map(p => [placeKeyOf(p), p]));
 
-  places.forEach((p, i) => {
-    const tr = document.createElement("tr");
-    const st = statusOf(p);
-    tr.className = st;
-    const hit = p.hits[p.sel];
+  // ryhmittele aineistorivit paikoittain syöttöjärjestyksessä
+  const groups = new Map();
+  eventRows.forEach((ev, i) => {
+    const k = placeKeyOf(ev);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  });
+
+  let anyHit = false;
+  groups.forEach((idxs, key) => {
+    const first = eventRows[idxs[0]];
+    const p = pmap.get(key);
+    const hit = p ? p.hits[p.sel] : null;
+    if (hit) anyHit = true;
+    const st = p ? statusOf(p) : "pending";
+
+    let placeCell = esc([first.pitaja, first.kyla, first.talo, first.osoite, first.maa].filter(Boolean).join(", "));
+    if (hit) placeCell += '<br><span class="meta">' + hit.lat.toFixed(4) + ", " + hit.lon.toFixed(4) +
+      ' <span class="src src-' + esc(hit.source) + '">' + esc(hit.source) + "</span></span>";
+
     let hitCell = "&ndash;";
-    if (p.hits.length === 1) hitCell = esc(hit.name);
-    else if (p.hits.length > 1) {
-      hitCell = '<select class="hitsel" data-i="' + i + '">' + p.hits.map((h, j) =>
+    if (p && p.hits.length === 1) {
+      hitCell = esc(hit.name) + '<br><span class="meta">' + esc(hit.type + (hit.region ? ", " + hit.region : "")) + "</span>";
+    } else if (p && p.hits.length > 1) {
+      hitCell = '<select class="hitsel" data-k="' + esc(key) + '">' + p.hits.map((h, j) =>
         '<option value="' + j + '"' + (j === p.sel ? " selected" : "") + ">" +
         esc(h.name + " (" + h.type + ", " + h.region + ", " + h.source + ")") + "</option>").join("") + "</select>";
     }
+
     let extra = "";
     if (hit) {
       if (p.matchKind) extra += esc(p.matchKind) + " ";
@@ -692,29 +797,31 @@ function render() {
       if (hit.link) extra += '<a href="' + esc(hit.link) + '" target="_blank">nimilippu</a> ';
       if (hit.accuracy) extra += '<span title="' + esc(hit.accuracy) + '">tarkkuus ⓘ</span>';
     }
-    if (p.hint && (st === "miss" || !hit || (p.matchKind !== "pitäjä täsmää" && p.matchKind !== "seuraajakunta täsmää"))) {
+    if (p && p.hint && (st === "miss" || !hit || (p.matchKind !== "pitäjä täsmää" && p.matchKind !== "seuraajakunta täsmää"))) {
       extra += (extra ? "<br>" : "") + '<span class="pithint">' + esc(p.hint) + "</span>";
     }
-    const evs = p.events.filter(e => e.henkilo || e.tapahtuma || e.pvm);
-    tr.innerHTML =
-      "<td>" + esc(placeLabel(p)) + "</td>" +
-      "<td>" + hitCell + "</td>" +
-      "<td>" + (hit ? esc(hit.type) : "") + "</td>" +
-      "<td>" + (hit ? esc(hit.region) : "") + "</td>" +
-      "<td>" + (hit ? '<span class="src src-' + esc(hit.source) + '">' + esc(hit.source) + "</span>" : "") + "</td>" +
-      "<td>" + (hit ? hit.lat.toFixed(6) : "") + "</td>" +
-      "<td>" + (hit ? hit.lon.toFixed(6) : "") + "</td>" +
-      "<td>" + statusText[st] + "</td>" +
-      "<td>" + (evs.length || "") + "</td>" +
-      "<td>" + extra + "</td>";
+
+    const tr = document.createElement("tr");
+    tr.className = st;
+    tr.innerHTML = "<td>" + placeCell + "</td><td>" + hitCell + "</td><td>" +
+      (p ? statusText[st] : "ei haettu") + "</td><td>" + extra + "</td>";
     tbody.appendChild(tr);
 
-    if (hit) {
+    const tr2 = document.createElement("tr");
+    tr2.className = "evsub " + st;
+    tr2.innerHTML = '<td colspan="4">' + idxs.map(i =>
+      '<span class="evchip' + (i === editIndex ? " editing" : "") + '">' + esc(eventLabel(eventRows[i])) +
+      '<button class="chipbtn" data-e="' + i + '" title="Muokkaa lomakkeessa">✎</button>' +
+      '<button class="chipbtn" data-d="' + i + '" title="Poista rivi">✕</button></span>').join("") + "</td>";
+    tbody.appendChild(tr2);
+
+    if (hit && p) {
+      const evs = idxs.map(i => eventRows[i]).filter(e => e.henkilo || e.tapahtuma || e.pvm);
       const fill = placeColor(p);
       const ring = st === "ok" ? "#ffffff" : "#e0a13c";
       const m = L.circleMarker([hit.lat, hit.lon], { radius: 8, color: ring, fillColor: fill, fillOpacity: .9, weight: 3 })
         .bindPopup("<strong>" + esc(hit.name) + "</strong> [" + esc(hit.source) + "]<br>" + esc(placeLabel(p)) +
-          (evs.length ? "<hr style='margin:4px 0'>" + eventsHtml(p) : "") +
+          (evs.length ? "<hr style='margin:4px 0'>" + evs.map(e => "• " + esc(eventLabel(e))).join("<br>") : "") +
           "<br><small>WGS84: " + hit.lat.toFixed(6) + ", " + hit.lon.toFixed(6) + "</small>" +
           (hit.link ? '<br><a href="' + esc(hit.link) + '" target="_blank">Nimiarkiston kortti</a>' : ""));
       markerLayer.addLayer(m);
@@ -722,20 +829,36 @@ function render() {
     }
   });
 
-  document.getElementById("results").style.display = places.length ? "" : "none";
-  ["csv", "evcsv", "geojson", "mapimg", "saveproj"].forEach(id => {
-    document.getElementById(id).disabled = !places.length;
-  });
+  document.getElementById("results").style.display = groups.size ? "" : "none";
+  ["csv", "evcsv", "geojson", "mapimg", "maphtml"].forEach(id => { document.getElementById(id).disabled = !anyHit; });
+  document.getElementById("saveproj").disabled = !eventRows.length;
   if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
 
   tbody.querySelectorAll("select.hitsel").forEach(sel => sel.addEventListener("change", e => {
-    const p = places[+e.target.dataset.i];
+    const p = pmap.get(e.target.dataset.k);
+    if (!p) return;
     p.sel = +e.target.value;
     p.autoConfirmed = true; p.matchKind = "käsin valittu";
+    markDirty();
     render();
   }));
+  tbody.querySelectorAll("button[data-e]").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.e;
+    fillForm(eventRows[i]);
+    setEditMode(i);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+  tbody.querySelectorAll("button[data-d]").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.d;
+    eventRows.splice(i, 1);
+    if (editIndex === i) { editIndex = -1; document.getElementById("addRow").textContent = "Lisää aineistoon"; document.getElementById("cancelEdit").style.display = "none"; }
+    else if (editIndex > i) editIndex--;
+    markDirty();
+    syncPlaces();
+  }));
 
-  document.getElementById("typeLegend").innerHTML = places.length ? typeLegendHtml() : "";
+  renderPersons();
+  document.getElementById("typeLegend").innerHTML = anyHit ? typeLegendHtml() : "";
   drawRoutes();
 }
 
@@ -799,6 +922,7 @@ document.getElementById("run").addEventListener("click", async () => {
     events.length + " tapahtumaa, " + places.length + " paikkaa, " + toFetch.length + " haettiin nyt)." +
     (failures ? " " + failures + " hakua epäonnistui." : "");
   if (toFetch.length && failures === toFetch.length) document.getElementById("netError").style.display = "block";
+  if (toFetch.length) markDirty();
   renderPersons();
   btn.disabled = false;
 });
@@ -895,8 +1019,84 @@ document.getElementById("mapimg").addEventListener("click", async () => {
   }
 });
 
+// ============ Interaktiivinen karttasivu (HTML) ============
+const EXPORT_TEMPLATE = `<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sukupaikat kartalla</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
+<style>
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f4f3ef}
+header{background:#1f3a2e;color:#fff;padding:8px 16px;font-size:1.05rem;font-weight:600}
+header small{font-weight:400;font-size:.75rem;opacity:.8;margin-left:8px}
+#map{height:calc(100vh - 118px)}
+#legend{padding:6px 16px;font-size:.8rem;color:#444}
+footer{padding:4px 16px 10px;font-size:.72rem;color:#777}
+.src{display:inline-block;padding:1px 6px;border-radius:4px;font-size:.75rem;color:#fff}
+</style>
+</head>
+<body>
+<header>Sukupaikat kartalla<small id="pvm"></small></header>
+<div id="map"></div>
+<div id="legend"></div>
+<footer>Aineistot: Maanmittauslaitos ja Kotus (CC BY 4.0, Nimisampo-palvelun kautta); &copy; OpenStreetMap-tekij&auml;t. Tuotettu Sukupaikat kartalle -ohjelmalla.</footer>
+<script>
+var DATA=__DATA__;
+document.getElementById("pvm").textContent=DATA.pvm;
+var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-tekijät"});
+var senaatti=L.tileLayer("https://mapwarper.onki.fi/layers/tile/5/{z}/{x}/{y}.png",{maxZoom:15,attribution:"Senaatin kartasto / MapWarper"});
+var karjala=L.tileLayer("https://mapwarper.onki.fi/layers/tile/4/{z}/{x}/{y}.png",{maxZoom:15,attribution:"Karjalan kartat / MapWarper"});
+var map=L.map("map",{layers:[osm]});
+L.control.layers({"OpenStreetMap":osm,"Senaatin kartasto":senaatti,"Karjalan kartat":karjala},{},{collapsed:true}).addTo(map);
+var b=[];
+DATA.segments.forEach(function(s){
+  L.polyline([s.a,s.b],{color:s.c,weight:2.5,opacity:.85,dashArray:"7 5"}).bindTooltip(s.t,{sticky:true}).addTo(map);
+  L.marker([(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2],{interactive:false,icon:L.divIcon({className:"",iconSize:[18,18],iconAnchor:[9,9],html:'<div style="transform:rotate('+s.deg+'deg);color:'+s.c+';font-size:15px;line-height:18px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff">➤</div>'})}).addTo(map);
+});
+DATA.markers.forEach(function(m){
+  L.circleMarker([m.lat,m.lon],{radius:8,color:m.ring,fillColor:m.fill,fillOpacity:.9,weight:3})
+    .bindPopup(m.popup).bindTooltip(m.popup,{sticky:true}).addTo(map);
+  b.push([m.lat,m.lon]);
+});
+if(b.length){map.fitBounds(b,{padding:[40,40],maxZoom:11});}else{map.setView([61.5,27],6);}
+document.getElementById("legend").innerHTML=DATA.legend;
+<\/script>
+</body>
+</html>`;
+
+document.getElementById("maphtml").addEventListener("click", async () => {
+  const markers = [];
+  places.forEach(p => {
+    const hit = p.hits[p.sel];
+    if (!hit) return;
+    const evs = p.events.filter(e => e.henkilo || e.tapahtuma || e.pvm);
+    const popup = "<strong>" + esc(hit.name) + "</strong> [" + esc(hit.source) + "]<br>" + esc(placeLabel(p)) +
+      (evs.length ? "<hr style='margin:4px 0'>" + evs.map(e => "• " + esc(eventLabel(e))).join("<br>") : "") +
+      "<br><small>WGS84: " + hit.lat.toFixed(6) + ", " + hit.lon.toFixed(6) + "</small>" +
+      (hit.link ? '<br><a href="' + esc(hit.link) + '" target="_blank">Nimiarkiston kortti</a>' : "");
+    markers.push({ lat: hit.lat, lon: hit.lon, fill: placeColor(p),
+      ring: statusOf(p) === "ok" ? "#ffffff" : "#e0a13c", popup });
+  });
+  if (!markers.length) {
+    document.getElementById("status").textContent = "Ei tallennettavia paikkoja – hae koordinaatit ensin.";
+    return;
+  }
+  const rt = computeRouteSegments();
+  const data = { markers, segments: rt.segments,
+    legend: (typeLegendHtml() + " " + rt.legendRows.join(" ")).trim(),
+    pvm: new Date().toLocaleDateString("fi-FI") };
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  const html = EXPORT_TEMPLATE.replace("__DATA__", json);
+  const saved = await download("paikkakartta.html", html, "text/html");
+  document.getElementById("status").textContent = saved ?
+    "Interaktiivinen kartta tallennettu (" + saved + ") – avaa se selaimessa." : "Tallennus peruttu.";
+});
+
 // ============ Projekti ============
-document.getElementById("saveproj").addEventListener("click", () => {
+document.getElementById("saveproj").addEventListener("click", async () => {
   syncPlaces();   // varmista, että poistetut rivit eivät jää projektiin
   const proj = {
     app: "sukupaikat", version: APP_VERSION, saved: new Date().toISOString(),
@@ -904,7 +1104,13 @@ document.getElementById("saveproj").addEventListener("click", () => {
     places: places.map(p => ({ pitaja: p.pitaja, kyla: p.kyla, talo: p.talo, osoite: p.osoite || "", maa: p.maa || "",
       hits: p.hits, sel: p.sel, autoConfirmed: p.autoConfirmed, matchKind: p.matchKind, hint: p.hint }))
   };
-  download("sukupaikat-projekti.json", JSON.stringify(proj, null, 1), "application/json");
+  const saved = await download("sukupaikat-projekti.json", JSON.stringify(proj, null, 1), "application/json");
+  if (saved) {
+    markSaved("projekti tallennettu: " + saved);
+    document.getElementById("status").textContent = "Projekti tallennettu (" + saved + ").";
+  } else {
+    document.getElementById("status").textContent = "Tallennus peruttu.";
+  }
 });
 
 document.getElementById("loadproj").addEventListener("click", () => document.getElementById("projFile").click());
@@ -916,9 +1122,9 @@ document.getElementById("projFile").addEventListener("change", e => {
     try {
       const proj = JSON.parse(rd.result);
       if (proj.app !== "sukupaikat") throw new Error("ei sukupaikat-projekti");
-      document.querySelector("#evtable tbody").innerHTML = "";
-      (proj.events || []).forEach(addEventRow);
-      if (!proj.events || !proj.events.length) addEventRow();
+      eventRows = (proj.events || []).map(normRow).filter(r => r.pitaja || r.kyla || r.talo || r.osoite);
+      setEditMode(-1);
+      renderEvList();
       const evByKey = new Map();
       (proj.events || []).forEach(ev => {
         const key = placeKeyOf(ev);
@@ -931,6 +1137,7 @@ document.getElementById("projFile").addEventListener("change", e => {
         .filter(p => evByKey.has(placeKeyOf(p)));
       render();
       renderPersons();
+      markSaved("projekti avattu");
       document.getElementById("status").textContent = "Projekti avattu (" + (proj.saved || "").slice(0, 10) + ", " + places.length + " paikkaa).";
     } catch (err) {
       document.getElementById("status").textContent = "Projektin avaus epäonnistui: " + err.message;
@@ -942,10 +1149,9 @@ document.getElementById("projFile").addEventListener("change", e => {
 
 // ============ Alustus ============
 renderPitMeta();
-addEventRow();
+document.getElementById("in-tap").innerHTML = EVENT_TYPES.map(t =>
+  '<option value="' + t + '">' + (t || "–") + "</option>").join("");
 document.getElementById("showRoutes").addEventListener("change", drawRoutes);
-// henkilöluettelo pysyy ajan tasalla, kun rivejä muokataan
-document.getElementById("evtable").addEventListener("change", renderPersons);
 </script>
 </body>
 </html>
