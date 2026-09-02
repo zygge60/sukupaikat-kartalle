@@ -1,27 +1,35 @@
-Sukupaikat kartalle
+# Sukupaikat kartalle
 
 Ohjelma hakee paikkojen (kylien, talojen, muiden paikannimien) koordinaatit kolmesta lähdeaineistosta, näyttää ne kartalla ja tallentaa tulokset tiedostoon. Ohjelma on tehty erityisesti sukututkijoiden käyttöön.
 
-Käytä ohjelmaa selaimessa: avaa julkaisuosoite (GitHub Pages https://zygge60.github.io/sukupaikat-kartalle/ ) tai lataa index.html ja kayttoohje.html omalle koneellesi ja kaksoisnapsauta index.html-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita.
+Koko ohjelma on yksi selaimessa toimiva HTML-sivu – ei asennuksia, ei palvelinta, ei API-avaimia.
 
-Ominaisuudet
-Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM).
-Henkilöiden elämänkulku kartalle: tapahtumat (syntymä, kaste, asuinpaikka, avioliitto, kuolinpaikka, hautapaikka) värikoodattuina merkkeinä ja saman henkilön paikat nuolin yhdistettyinä aikajärjestyksessä.
-Sisäänrakennettu pitäjä→seuraajakunta-taulukko: vanhan pitäjän nimi täsmäytetään automaattisesti nykykuntaan (esim. Valkeala→Kouvola), ja luovutetun alueen pitäjistä opastetaan käyttämään KK-aineistoa.
-Aineiston syöttö lomakkeella, liitettynä tekstinä tai CSV-tiedostona (otsikkorivi tunnistetaan ja sarakkeet kohdistetaan otsikoiden mukaan).
-Tulosten vienti: paikat ja tapahtumat CSV-taulukoina, GeoJSON karttaohjelmiin, karttakuva PNG:nä sekä projektin tallennus ja avaus JSON-tiedostona.
-Historialliset taustakartat (Senaatin kartasto, Karjalan kartat) kartan tasovalikosta.
-Pikaohje
+**Käytä ohjelmaa selaimessa:** [https://zygge60.github.io/sukupaikat-kartalle/](https://zygge60.github.io/sukupaikat-kartalle/) (GitHub Pages) – tai lataa `index.html` ja `kayttoohje.html` omalle koneellesi ja kaksoisnapsauta `index.html`-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita.
 
-Kirjoita taulukkoon paikka – pitäjä ja kylä, talo tai osoite – ja paina Hae koordinaatit: ohjelma hakee koordinaatit ja merkitsee paikan kartalle. Henkilön, tapahtuman ja päivämäärän voi lisätä halutessaan, jolloin saman henkilön paikat yhdistetään nuolin. Jos osumia on useita, valitse oikea tulostaulukon pudotusvalikosta. Tallenna työsi Tallenna projekti -painikkeella ja jatka myöhemmin Avaa projekti -painikkeella.
+## Ominaisuudet
 
-Tarkempi käyttöohje: kayttoohje.html (verkossa) / kayttoohje.md.
+- Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM).
+- Henkilöiden elämänkulku kartalle: tapahtumat (syntymä, kaste, asuinpaikka, avioliitto, kuolinpaikka, hautapaikka) värikoodattuina merkkeinä ja saman henkilön paikat nuolin yhdistettyinä aikajärjestyksessä.
+- Sisäänrakennettu pitäjä→seuraajakunta-taulukko: vanhan pitäjän nimi täsmäytetään automaattisesti nykykuntaan (esim. Valkeala→Kouvola), ja luovutetun alueen pitäjistä opastetaan käyttämään KK-aineistoa.
+- Aineiston syöttö lomakkeella, liitettynä tekstinä tai CSV-tiedostona (otsikkorivi tunnistetaan ja sarakkeet kohdistetaan otsikoiden mukaan). Käyttöliittymä etenee numeroituina vaiheina: syöttö → haku → tarkistus → projekti → tulosteet, ja kartta pysyy näkyvissä koko ajan.
+- Tulosten vienti: paikat ja tapahtumat CSV-taulukoina, GeoJSON karttaohjelmiin, karttakuva PNG:nä sekä **interaktiivinen karttasivu (HTML)** – itsenäinen, zoomattava ja jaettava karttatiedosto, jossa paikkojen tiedot näkyvät hiirellä osoittamalla.
+- Projektin tallennus ja avaus JSON-tiedostona: yksi suku = yksi projektitiedosto; haetut koordinaatit ja tehdyt valinnat säilyvät, ja ohjelma huomauttaa tallentamattomista muutoksista.
+- Historialliset taustakartat (Senaatin kartasto, Karjalan kartat) kartan tasovalikosta.
 
-Tiedostot
+## Pikaohje
 
-Ohjelmaan kuuluu kaksi tiedostoa: index.html sisältää koko ohjelman (lomakkeen, kartan ja tulostaulukon) ja kayttoohje.html käyttöohjeen. Tiedostot tulee sijoittaa samaan hakemistoon, jotta ohjelman käyttöohjelinkki toimii.
+Kirjoita lomakkeeseen paikka – pitäjä ja kylä, talo tai osoite – ja paina **Lisää aineistoon**. Paina sitten **Hae koordinaatit**: ohjelma hakee koordinaatit ja merkitsee paikat kartalle. Henkilön, tapahtuman ja päivämäärän voi lisätä halutessaan. Jos osumia on useita, valitse oikea Tarkista ja korjaa -listan pudotusvalikosta – valinta näkyy heti kartalla. Tallenna työsi **Tallenna projekti** -painikkeella ja jatka myöhemmin **Avaa projekti** -painikkeella.
 
-Aineistolähteet ja lisenssit
+Tarkempi käyttöohje: [kayttoohje.html](kayttoohje.html) (verkossa) / [kayttoohje.md](kayttoohje.md).
 
-Paikannimet: Maanmittauslaitoksen paikannimirekisteri ja Karjalan karttanimet sekä Kotuksen Nimiarkisto (kaikki CC BY 4.0) Nimisampo-palvelun kautta (Aalto-yliopisto, Helsingin yliopisto, Kotus). Osoitehaku: © OpenStreetMapin tekijät, Nominatim-palvelu (ODbL). Pitäjätaulukko: Wikipedia, Luettelo Suomen entisistä kunnista (CC BY-SA). Karttapohjat: © OpenStreetMapin tekijät; historialliset kartat MapWarper-palvelusta (mapwarper.onki.fi). Kirjastot: Leaflet, proj4js ja dom-to-image (avoin lähdekoodi). Käytä hakuja kohtuullisesti – kyseessä ovat julkiset palvelut.
+## Tiedostot
 
+Ohjelmaan kuuluu kaksi tiedostoa: `index.html` sisältää koko ohjelman (lomakkeen, kartan ja tulostaulukon) ja `kayttoohje.html` käyttöohjeen. Tiedostot tulee sijoittaa samaan hakemistoon, jotta ohjelman käyttöohjelinkki toimii.
+
+## Aineistolähteet ja lisenssit
+
+Paikannimet: Maanmittauslaitoksen paikannimirekisteri ja Karjalan karttanimet sekä Kotuksen Nimiarkisto (kaikki CC BY 4.0) [Nimisampo](https://nimisampo.fi)-palvelun kautta (Aalto-yliopisto, Helsingin yliopisto, Kotus). Osoitehaku: © OpenStreetMapin tekijät, Nominatim-palvelu (ODbL). Pitäjätaulukko: Wikipedia, Luettelo Suomen entisistä kunnista (CC BY-SA). Karttapohjat: © OpenStreetMapin tekijät; historialliset kartat MapWarper-palvelusta (mapwarper.onki.fi). Kirjastot: Leaflet, proj4js ja dom-to-image (avoin lähdekoodi). Käytä hakuja kohtuullisesti – kyseessä ovat julkiset palvelut.
+
+## Tekijä ja lisenssi
+
+Tekijä: Jari Aro. Lisenssi: [GPL-3.0](LICENSE).
