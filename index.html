@@ -81,16 +81,16 @@
     <fieldset>
       <legend>1. Sy&ouml;t&auml; aineisto</legend>
       <div class="frow">
-        <label style="flex:2 1 160px">Henkil&ouml;<input id="in-hen"></label>
-        <label>Tapahtuma<select id="in-tap"></select></label>
-        <label>P&auml;iv&auml;m&auml;&auml;r&auml;<input id="in-pvm" placeholder="esim. 12.3.1834"></label>
-      </div>
-      <div class="frow">
         <label>Pit&auml;j&auml;<input id="in-pit"></label>
         <label>Kyl&auml;<input id="in-kyl"></label>
         <label>Talo<input id="in-tal"></label>
         <label>Osoite<input id="in-oso" placeholder="esim. Valtakatu 1"></label>
         <label>Maa<input id="in-maa" placeholder="tyhj&auml; = Suomi"></label>
+      </div>
+      <div class="frow">
+        <label style="flex:2 1 160px">Henkil&ouml;<input id="in-hen"></label>
+        <label>Tapahtuma<select id="in-tap"></select></label>
+        <label>P&auml;iv&auml;m&auml;&auml;r&auml;<input id="in-pvm" placeholder="esim. 12.3.1834"></label>
       </div>
       <button id="addRow">Lis&auml;&auml; aineistoon</button>
       <button id="cancelEdit" class="secondary" style="display:none">Peruuta muokkaus</button>
@@ -108,7 +108,6 @@ Sippola, Liikkala"></textarea>
         <label class="cbi"><input type="checkbox" id="src-kk" checked> Karjala (KK)</label>
         <label class="cbi"><input type="checkbox" id="src-osm" checked> osoitteet ja ulkomaat (OSM)</label>
       </div>
-      <div class="meta" id="pitMeta"></div>
     </fieldset>
 
     <button id="run">2. Hae koordinaatit</button>
@@ -149,6 +148,7 @@ Sippola, Liikkala"></textarea>
 
     <p class="hint">Pit&auml;j&auml;n t&auml;sm&auml;tess&auml; osuma valitaan automaattisesti. Osoite-kentt&auml; hakee nykyisen katuosoitteen, Maa-kentt&auml; (esim. "USA") paikan koko maailmasta.
     Historialliset taustakartat l&ouml;ytyv&auml;t kartan tasovalikosta. Tarkemmin: <a href="kayttoohje.html" target="_blank">k&auml;ytt&ouml;ohje</a>.</p>
+    <div class="meta" id="pitMeta"></div>
   </div>
   <div class="panel right">
     <div id="map"></div>
@@ -202,7 +202,9 @@ Sippola, Liikkala"></textarea>
 //         kartta pysyy näkyvissä vieritettäessä; tallentamattomista muutoksista huomautus
 //   v2.12 Interaktiivisen karttasivun (HTML) tulostus: itsenäinen, zoomattava karttatiedosto,
 //         jossa paikkojen tiedot näkyvät hiirellä osoittamalla
-const APP_VERSION = "2.12";
+//   v2.12.1 Lomakkeen rivit vaihdettu (paikkakentät ylös), pitäjätaulukon tiedot ja
+//           päivityspainike siirretty alaosaan, painikkeen teksti "Päivitä pitäjätaulukko"
+const APP_VERSION = "2.12.1";
 document.getElementById("version").textContent = "v" + APP_VERSION;
 
 proj4.defs("EPSG:3067", "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
@@ -229,7 +231,7 @@ function renderPitMeta() {
   const el = document.getElementById("pitMeta");
   el.innerHTML = "Pitäjätaulukko: " + PITAJAT.data.length + " entistä pitäjää/kuntaa, haettu " +
     PITAJAT.date + (PITAJAT === PITAJAT_EMBED ? " (ohjelmaan upotettu)" : " (päivitetty)") +
-    '<button id="updPit" class="small secondary">Päivitä taulukko</button>';
+    '<button id="updPit" class="small secondary">Päivitä pitäjätaulukko</button>';
   document.getElementById("updPit").addEventListener("click", updatePitajat);
 }
 
