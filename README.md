@@ -9,11 +9,13 @@ Koko ohjelma on yksi selaimessa toimiva HTML-sivu – ei asennuksia, ei palvelin
 ## Ominaisuudet
 
 - Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM).
+- Haku tukee jokerimerkkejä (`*`, `?`), sumeaa hakua (`~1` epävarmoihin kirjoitusasuihin) ja moniosaisia nimiä lainausmerkeissä.
+- **Aluehaku:** yhdellä painalluksella kaikki paikannimet kartalla näkyvältä alueelta – tehokas tapa löytää kotikylän vanhat pelto-, mäki- ja torpannimet Nimiarkistosta.
 - Henkilöiden elämänkulku kartalle: tapahtumat (syntymä, kaste, asuinpaikka, avioliitto, kuolinpaikka, hautapaikka) värikoodattuina merkkeinä ja saman henkilön paikat nuolin yhdistettyinä aikajärjestyksessä.
 - Sisäänrakennettu pitäjä→seuraajakunta-taulukko: vanhan pitäjän nimi täsmäytetään automaattisesti nykykuntaan (esim. Valkeala→Kouvola), ja luovutetun alueen pitäjistä opastetaan käyttämään KK-aineistoa.
 - Aineiston syöttö lomakkeella, liitettynä tekstinä tai CSV-tiedostona (otsikkorivi tunnistetaan ja sarakkeet kohdistetaan otsikoiden mukaan). Käyttöliittymä etenee numeroituina vaiheina: syöttö → haku → tarkistus → projekti → tulosteet, ja kartta pysyy näkyvissä koko ajan.
 - Tulosten vienti: paikat ja tapahtumat CSV-taulukoina, GeoJSON karttaohjelmiin, karttakuva PNG:nä sekä **interaktiivinen karttasivu (HTML)** – itsenäinen, zoomattava ja jaettava karttatiedosto, jossa paikkojen tiedot näkyvät hiirellä osoittamalla.
-- Projektin tallennus ja avaus JSON-tiedostona: yksi suku = yksi projektitiedosto; haetut koordinaatit ja tehdyt valinnat säilyvät, ja ohjelma huomauttaa tallentamattomista muutoksista.
+- Projektin tallennus ja avaus JSON-tiedostona: yksi suku = yksi projektitiedosto; haetut koordinaatit ja tehdyt valinnat säilyvät, ja ohjelma huomauttaa tallentamattomista muutoksista. Projekteja voi myös yhdistää: avattava projekti liitetään haluttaessa nykyiseen aineistoon, ja saman paikan osumat eri lähteistä yhdistyvät.
 - Historialliset taustakartat (Senaatin kartasto, Karjalan kartat) kartan tasovalikosta.
 
 ## Pikaohje
