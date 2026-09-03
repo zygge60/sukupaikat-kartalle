@@ -82,8 +82,8 @@
       <legend>1. Sy&ouml;t&auml; aineisto</legend>
       <div class="frow">
         <label>Pit&auml;j&auml;<input id="in-pit"></label>
-        <label>Kyl&auml;<input id="in-kyl"></label>
-        <label>Talo<input id="in-tal"></label>
+        <label>Kyl&auml;/paikka<input id="in-kyl"></label>
+        <label>Talo/paikka<input id="in-tal"></label>
         <label>Osoite<input id="in-oso" placeholder="esim. Valtakatu 1"></label>
         <label>Maa<input id="in-maa" placeholder="tyhj&auml; = Suomi"></label>
       </div>
@@ -111,6 +111,7 @@ Sippola, Liikkala"></textarea>
     </fieldset>
 
     <button id="run">2. Hae koordinaatit</button>
+    <button id="rerun" class="secondary" title="Tyhjent&auml;&auml; hakutulokset ja hakee kaikki paikat uudelleen valituilla l&auml;hdeaineistoilla">Hae kaikki uudelleen</button>
     <div id="status"></div>
     <div id="netError" class="error">
       Hakupalveluun (nimisampo.fi) ei saatu yhteytt&auml;. Tarkista internet-yhteys ja yrit&auml; hetken kuluttua uudelleen.
@@ -152,6 +153,7 @@ Sippola, Liikkala"></textarea>
   </div>
   <div class="panel right">
     <div id="map"></div>
+    <button id="areaSearch" class="secondary" style="margin-top:6px" title="Hakee kaikki paikannimet kartalla n&auml;kyv&auml;lt&auml; alueelta valituista paikannimiaineistoista (PNR/NA/KK). L&auml;henn&auml; ensin haluamaasi kohtaan.">Hae kaikki paikannimet kartan n&auml;kym&auml;st&auml;</button>
     <label class="cb" style="font-size:.85rem;margin-top:8px;display:block"><input type="checkbox" id="showRoutes" checked> Piirr&auml; henkil&ouml;iden reitit (nuolet ajallisesti per&auml;kk&auml;isten paikkojen v&auml;lill&auml;)</label>
     <div id="typeLegend" class="meta"></div>
     <div id="routeLegend" class="meta"></div>
@@ -204,7 +206,14 @@ Sippola, Liikkala"></textarea>
 //         jossa paikkojen tiedot näkyvät hiirellä osoittamalla
 //   v2.12.1 Lomakkeen rivit vaihdettu (paikkakentät ylös), pitäjätaulukon tiedot ja
 //           päivityspainike siirretty alaosaan, painikkeen teksti "Päivitä pitäjätaulukko"
-const APP_VERSION = "2.12.1";
+//   v2.13 "Hae kaikki uudelleen" (uudelleenhaku valituilla lähdeaineistoilla, vahvistuksella)
+//         ja projektien yhdistäminen: avattava projekti voidaan liittää nykyiseen aineistoon
+//   v2.13.1 Yhdistäminen täydentää myös saman paikan osumat: eri lähteillä haetut tulokset
+//           yhdistyvät samaan paikkaan (kaksoisosumat ohitetaan, nykyinen valinta säilyy)
+//   v2.13.2 Lomakkeen kenttien nimet "Kylä/paikka" ja "Talo/paikka" – mihin tahansa
+//           paikannimeen sopivat kentät tehty näkyviksi
+//   v2.14 Aluehaku: kaikki paikannimet kartan näkymästä (PNR/NA/KK) yhdellä painalluksella
+const APP_VERSION = "2.14";
 document.getElementById("version").textContent = "v" + APP_VERSION;
 
 proj4.defs("EPSG:3067", "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
@@ -929,6 +938,87 @@ document.getElementById("run").addEventListener("click", async () => {
   btn.disabled = false;
 });
 
+document.getElementById("rerun").addEventListener("click", () => {
+  if (!places.length) {
+    document.getElementById("status").textContent = "Ei haettuja paikkoja – käytä ensin Hae koordinaatit -painiketta.";
+    return;
+  }
+  if (!confirm("Kaikki paikat haetaan uudelleen valituilla lähdeaineistoilla.\nKäsin tehdyt osumavalinnat korvautuvat.\n\nTallenna projekti ensin, jos haluat säilyttää nykyiset tulokset.\n\nJatketaanko?")) return;
+  places.forEach(p => { p.hits = []; p.fetched = false; p.sel = 0; p.autoConfirmed = false; p.matchKind = ""; p.hint = ""; });
+  document.getElementById("run").click();
+});
+
+// ============ Aluehaku ============
+document.getElementById("areaSearch").addEventListener("click", async () => {
+  const status = document.getElementById("status");
+  if (map.getZoom() < 12) {
+    status.textContent = "Lähennä karttaa ensin haluamaasi kohtaan (vähintään lähennystaso 12), jotta alue on riittävän pieni.";
+    return;
+  }
+  const datasets = [];
+  if (document.getElementById("src-pnr").checked) datasets.push("pnr");
+  if (document.getElementById("src-na").checked) datasets.push("kotus");
+  if (document.getElementById("src-kk").checked) datasets.push("warsa_karelian_places");
+  if (!datasets.length) {
+    status.textContent = "Valitse vähintään yksi paikannimiaineisto (PNR, NA tai KK) – aluehaku ei koske osoitehakua.";
+    return;
+  }
+  const b = map.getBounds();
+  status.textContent = "Haetaan paikannimiä kartan näkymästä…";
+  try {
+    const url = NS_BASE + "?latMin=" + b.getSouth().toFixed(5) + "&longMin=" + b.getWest().toFixed(5) +
+      "&latMax=" + b.getNorth().toFixed(5) + "&longMax=" + b.getEast().toFixed(5) +
+      datasets.map(d => "&dataset=" + d).join("") + "&perspectiveID=places";
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("Nimisampo: HTTP " + r.status);
+    const data = await r.json();
+    const hits = (Array.isArray(data) ? data : []).filter(h => nv(h.lat) && nv(h.long)).map(h => ({
+      name: h.prefLabel, type: nv(h.typeLabel) || nv(h.broaderTypeLabel),
+      region: nv(h.broaderAreaLabel), source: h.source,
+      lat: parseFloat(h.lat), lon: parseFloat(h.long),
+      year: nv(h.collectionYear), accuracy: nv(h.positioningAccuracy), link: nv(h.namesArchiveLink)
+    }));
+    if (!hits.length) {
+      status.textContent = "Alueelta ei löytynyt paikannimiä valituista aineistoista.";
+      return;
+    }
+    if (!confirm("Alueelta löytyi " + hits.length + " paikannimeä.\nLisätäänkö ne aineistoon?")) {
+      status.textContent = "Aluehaku peruttu.";
+      return;
+    }
+    const byKey = new Map(places.map(p => [placeKeyOf(p), p]));
+    const newPlaces = [];
+    let newRows = 0, newHits = 0;
+    hits.forEach(h => {
+      const row = normRow({ pitaja: h.region, kyla: h.name });
+      if (!row.kyla) return;
+      const key = placeKeyOf(row);
+      let p = byKey.get(key);
+      if (!p) {
+        eventRows.push(row);
+        p = { pitaja: row.pitaja, kyla: row.kyla, talo: "", osoite: "", maa: "",
+          searchTerm: row.kyla, events: [], hits: [], sel: 0,
+          autoConfirmed: false, matchKind: "", hint: "", fetched: true };
+        places.push(p);
+        byKey.set(key, p);
+        newPlaces.push(p);
+        newRows++;
+      }
+      const dup = p.hits.some(x => x.source === h.source && x.name === h.name &&
+        Math.abs(x.lat - h.lat) < 1e-9 && Math.abs(x.lon - h.lon) < 1e-9);
+      if (!dup) { p.hits.push(h); newHits++; }
+    });
+    newPlaces.forEach(chooseHit);
+    markDirty();
+    syncPlaces();
+    status.textContent = "Aluehaku valmis: aineistoon lisättiin " + newRows + " paikkaa (" + newHits +
+      " osumaa). Voit poistaa turhat rivit listasta ✕-painikkeella.";
+  } catch (e) {
+    console.error(e);
+    status.textContent = "Aluehaku epäonnistui: " + (e.message || e);
+  }
+});
+
 // ============ Viennit ============
 // Tallennus: kysytään nimi ja sijainti tallennusikkunalla, jos selain tukee (Chrome/Edge);
 // muuten kysytään nimi ja tiedosto menee selaimen latauskansioon. Oletusnimi säilyy ennallaan.
@@ -1124,23 +1214,54 @@ document.getElementById("projFile").addEventListener("change", e => {
     try {
       const proj = JSON.parse(rd.result);
       if (proj.app !== "sukupaikat") throw new Error("ei sukupaikat-projekti");
-      eventRows = (proj.events || []).map(normRow).filter(r => r.pitaja || r.kyla || r.talo || r.osoite);
-      setEditMode(-1);
-      renderEvList();
-      const evByKey = new Map();
-      (proj.events || []).forEach(ev => {
-        const key = placeKeyOf(ev);
-        if (!evByKey.has(key)) evByKey.set(key, []);
-        evByKey.get(key).push(ev);
-      });
-      places = (proj.places || []).map(p => ({ ...p, fetched: true,
-        searchTerm: p.osoite || p.talo || p.kyla || p.pitaja,
-        events: evByKey.get(placeKeyOf(p)) || [] }))
-        .filter(p => evByKey.has(placeKeyOf(p)));
-      render();
-      renderPersons();
-      markSaved("projekti avattu");
-      document.getElementById("status").textContent = "Projekti avattu (" + (proj.saved || "").slice(0, 10) + ", " + places.length + " paikkaa).";
+      const newRows = (proj.events || []).map(normRow).filter(r => r.pitaja || r.kyla || r.talo || r.osoite);
+      const newPlaces = (proj.places || []).map(p => ({ ...p, fetched: true,
+        searchTerm: p.osoite || p.talo || p.kyla || p.pitaja, events: [] }));
+      let merge = false;
+      if (eventRows.length) {
+        merge = confirm("Ohjelmassa on jo aineistoa.\n\nOK = yhdistä avattava projekti nykyiseen aineistoon.\nPeruuta = kysytään nykyisen aineiston korvaamisesta.");
+        if (!merge) {
+          if (!confirm("Korvataanko nykyinen aineisto avattavalla projektilla?\nTallentamattomat muutokset menetetään.")) {
+            document.getElementById("status").textContent = "Projektin avaus peruttu.";
+            e.target.value = "";
+            return;
+          }
+        }
+      }
+      if (merge) {
+        const seen = new Set(eventRows.map(r => JSON.stringify(r)));
+        const added = newRows.filter(r => !seen.has(JSON.stringify(r)));
+        eventRows = eventRows.concat(added);
+        const byKey = new Map(places.map(p => [placeKeyOf(p), p]));
+        let addedP = 0, addedH = 0;
+        newPlaces.forEach(p => {
+          const cur = byKey.get(placeKeyOf(p));
+          if (!cur) { places.push(p); byKey.set(placeKeyOf(p), p); addedP++; return; }
+          // sama paikka molemmissa: yhdistä osumat (kaksoiskappaleet ohitetaan)
+          const hadHits = cur.hits.length;
+          (p.hits || []).forEach(h => {
+            const dup = cur.hits.some(x => x.source === h.source && x.name === h.name &&
+              Math.abs(x.lat - h.lat) < 1e-9 && Math.abs(x.lon - h.lon) < 1e-9);
+            if (!dup) { cur.hits.push(h); addedH++; }
+          });
+          if (p.fetched) cur.fetched = true;
+          if (!hadHits && cur.hits.length) chooseHit(cur);   // paikka löytyi vasta tuodusta projektista
+        });
+        setEditMode(-1);
+        syncPlaces();
+        markDirty();
+        document.getElementById("status").textContent = "Projekti yhdistetty nykyiseen aineistoon: lisättiin " +
+          added.length + " riviä, " + addedP + " uutta paikkaa ja " + addedH +
+          " osumaa olemassa oleviin paikkoihin. Muista tallentaa yhdistetty projekti.";
+      } else {
+        eventRows = newRows;
+        const keys = new Set(newRows.map(placeKeyOf));
+        places = newPlaces.filter(p => keys.has(placeKeyOf(p)));
+        setEditMode(-1);
+        syncPlaces();
+        markSaved("projekti avattu");
+        document.getElementById("status").textContent = "Projekti avattu (" + (proj.saved || "").slice(0, 10) + ", " + places.length + " paikkaa).";
+      }
     } catch (err) {
       document.getElementById("status").textContent = "Projektin avaus epäonnistui: " + err.message;
     }
