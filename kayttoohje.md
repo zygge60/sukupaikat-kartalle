@@ -44,6 +44,8 @@ Ohjelman osiot on numeroitu käyttöjärjestyksessä ylhäältä alas: 1 syött�
 
 **Henkilötiedot ovat vapaaehtoisia.** Henkilö-, tapahtuma- ja päivämääräkentät saa jättää tyhjiksi, jos haluaa geokoodata pelkkiä paikkoja. Jos ne täyttää, saman henkilön paikat yhdistetään kartalla nuolin ja tapahtumat värikoodataan.
 
+**Kaimat kannattaa erottaa nimessä.** Ohjelma tunnistaa henkilön nimen kirjoitusasun perusteella: kaksi täsmälleen samannimistä henkilöä yhdistyvät kartalla, reiteissä ja suodatuksissa yhdeksi. Jos aineistossa on kaimoja, erota heidät nimeen lisätyllä tarkenteella, esim. "Matts Michelsson Kinttu (s. 1828)" ja "Matts Michelsson Kinttu (s. 1843)".
+
 **Jokerimerkit paikannimihauissa** (PNR, NA, KK): `*` korvaa minkä tahansa määrän merkkejä, `?` yhden merkin, ja merkkejä voi yhdistellä (esim. `Inker?l*`). Sumea haku `~` auttaa epävarmoissa kirjoitusasuissa: esim. `Kavansaari~1` löytää kaikki nimet, jotka eroavat kirjoitusasusta enintään yhden merkin verran. Pelkkä `~` ilman numeroa sallii kahden merkin eron mutta tuottaa helposti satoja osumia, joten `~1` on yleensä parempi. Osoite- ja ulkomaanhaussa (OSM) jokerimerkit eivät toimi.
 
 **Moniosaiset nimet.** Väliviivalliset nimet (esim. `Suo-Anttila`) löytyvät sellaisinaan. Välilyönnillinen nimi kannattaa Nimiarkisto- ja Karjala-hauissa (NA, KK) kirjoittaa **lainausmerkkeihin**: `"Iso Vehkajärvi"` löytää täsmälleen tämännimiset paikat, kun taas ilman lainausmerkkejä haku hajoaa sanoiksi ja tuottaa suuren määrän Iso-nimisiä paikkoja. Nykynimistön (PNR) haku ei tue lainausmerkkejä – siinä moniosainen nimi löytyy parhaiten hakemalla nimen erottuvinta sanaa (esim. `Vehkajärvi`) ja kohdistamalla pitäjällä. Osoite-kentässä moniosaiset nimet toimivat sellaisinaan (esim. "Kalevankankaan hautausmaa").
@@ -55,6 +57,8 @@ Ohjelman osiot on numeroitu käyttöjärjestyksessä ylhäältä alas: 1 syött�
 **Tuonti tekstinä.** "Tuo tekstistä / tiedostosta" -painikkeen takaa voi liittää monta riviä kerralla muodossa `henkilö; tapahtuma; pvm; pitäjä; kylä; talo; osoite; maa` tai pelkkiä paikkoja muodossa `pitäjä, kylä`.
 
 **Tuonti tiedostosta.** Samat muodot kelpaavat .txt- tai .csv-tiedostona (UTF-8). Jos tiedoston ensimmäinen rivi on otsikkorivi, ohjelma tunnistaa sen eikä lue sitä datana – ja käyttää otsikoita sarakkeiden kohdistamiseen, jolloin sarakkeiden järjestyksellä ei ole väliä ja ylimääräiset sarakkeet ohitetaan. Tunnistettuja otsikkonimiä ovat mm. henkilö/nimi/name, tapahtuma/event, pvm/päivämäärä/date/vuosi, pitäjä/seurakunta/parish/kunta, kylä/village, talo/tila, osoite/address ja maa/country. Näin myös ohjelman itsensä tallentamat paikat.csv- ja tapahtumat.csv-tiedostot kelpaavat sellaisinaan syötteeksi. Jos otsikkoriviä ei ole, kentät luetaan tässä järjestyksessä: `henkilö; tapahtuma; pvm; pitäjä; kylä; talo; osoite; maa`.
+
+**Valmiit koordinaatit tiedostossa.** Jos tuotavassa CSV-tiedostossa on koordinaattisarakkeet (`lat_wgs84` ja `lon_wgs84`, myös lat/lon/latitude/longitude tunnistetaan), näiden rivien paikat otetaan käyttöön suoraan tiedostosta **eikä niille tehdä uutta hakua** – Hae koordinaatit hakee vain ne rivit, joilta koordinaatit puuttuvat. Myös osuma_nimi-, lähde- ja tarkkuus-sarakkeet luetaan mukaan, jos ne ovat tiedostossa. Näin aiemmin tallennettua CSV-tiedostoa voi käyttää pohjana: tuo tiedosto, lisää tai korjaa rivejä, hae vain uudet, ja tallenna. Samalla tavalla valmiista CSV-tiedostosta voi tulostaa suoraan esim. interaktiivisen HTML-kartan tai muut tiedostomuodot ilman yhtään verkkohakua.
 
 ### 2. Hae koordinaatit
 
@@ -72,9 +76,22 @@ Ohjelmaan on upotettu taulukko entisistä pitäjistä ja kunnista seuraajakuntin
 
 Taulukon rivin reunaväri ja Varmuus-sarake kertovat tilanteen:
 
-- **Vihreä / varma** – täsmälleen yksi osuma, TAI annettu pitäjä täsmää aineiston pitäjätietoon, jolloin oikea osuma valitaan automaattisesti.
-- **Oranssi / epävarma – tarkista** – useita osumia eikä pitäjätäsmäystä. Valitse oikea rivin pudotusvalikosta; valinta päivittää kartan ja vientitiedostot.
-- **Punainen / ei löytynyt** – nimeä ei löytynyt valituista aineistoista.
+- **Oranssi / ehdotus – tarkista** – ohjelma on esivalinnut osuman (esim. pitäjätäsmäyksen perusteella), mutta sitä ei ole vielä hyväksytty. Pudotusvalikon vaihto on vain esikatselua – se ei hyväksy mitään.
+- **Vihreä / hyväksytty** – käyttäjä on hyväksynyt paikan Tarkistustilassa (tai koordinaatit on tuotu valmiina tiedostosta).
+- **Vaaleanvihreä / pitäjän tarkkuudella** – tarkkaa paikkaa ei voitu varmistaa, joten käytetään pitäjän sijaintia; kartalla merkki on isompi, himmeä ja katkoviivareunainen.
+- **Punainen / ei löytynyt** ja **tumma / ei paikkaa** – nimeä ei löytynyt, tai käyttäjä on todennut ettei paikkaa voi määrittää.
+- **Harmaa / ei haettu** – riviä ei ole vielä haettu.
+
+Sarakkeet Paikka, Osuma ja Varmuus voi lajitella napsauttamalla otsikkoa (toinen napsautus kääntää järjestyksen, kolmas palauttaa syöttöjärjestyksen).
+
+### Tarkistustila
+
+Paikat hyväksytään **Tarkistustilassa** (painike Tarkista ja korjaa -osiossa), joka käy rivit läpi yksi kerrallaan:
+
+- Kartalla näkyy **vain käsiteltävän rivin valittu ehdokas** – ehdokaslistan selaaminen siirtää täppää välittömästi ja kartta seuraa mukana. "Kiinnitä vertailuun" jättää nykyisen ehdokkaan kartalle himmeänä, jolloin muutamaa vaihtoehtoa voi verrata rinnakkain.
+- Ehdokaslistaa voi suodattaa **lähdeaineiston mukaan** (PNR/NA/KK/OSM/CSV) ja rajata **vain pitäjän alueen osumiin** (pitäjä tai sen tunnetut seuraajakunnat); piilotettujen määrä näytetään.
+- **Hakusana-kentällä** riville voi hakea lisää ehdokkaita eri nimimuodolla (esim. Selänpää → Suur-Selänpää) rivin omia kenttiä muuttamatta – näin paikkojen ja henkilöiden yhdistäminen ei rikkoudu. "Hae ehdotuksia lisää" käyttää sillä hetkellä valittuja lähdeaineistoja ja lisää uudet osumat entisten rinnalle.
+- Hyväksymisvaihtoehdot: **Hyväksy** (tarkka paikka), **Hyväksy pitäjän tarkkuudella** (kun esim. samannimisiä taloja on monta eikä oikeaa voi tietää – ohjelma hakee pitäjän sijainnin ja kirjaa tarkkuudeksi pitäjätason) ja **Ei löytynyt**. Ohita siirtyy seuraavaan hyväksymättömään riviin, ja laskuri näyttää edistymisen.
 
 ### Lähdemerkinnät
 
@@ -99,7 +116,11 @@ Koordinaatit annetaan kahdessa muodossa: ETRS-TM35FIN (N, E – suomalainen taso
 - **Tapahtumat CSV** (`tapahtumat.csv`) – yksi rivi per henkilö-tapahtuma koordinaatteineen; sopii sukutietokantaan vientiin.
 - **GeoJSON** (`paikat.geojson`) – karttatiedosto esim. QGIS- tai Google My Maps -käyttöön (WGS84), tapahtumat ominaisuuksina.
 - **Karttakuva** – tallentaa karttanäkymän merkkeineen PNG-kuvaksi. Jos tallennus ei onnistu historiallisella taustakartalla, vaihda OpenStreetMap-taustaan ja yritä uudelleen.
-- **Interaktiivinen kartta (HTML)** (`paikkakartta.html`) – itsenäinen karttasivu, jonka voi avata selaimessa ja lähettää toiselle henkilölle: karttaa voi zoomata rajattomasti ja paikkojen tiedot (henkilöt, tapahtumat, koordinaatit) näkyvät hiirellä osoittamalla; myös henkilöiden reittinuolet ja historialliset taustakartat ovat mukana. Sivun avaaminen vaatii internet-yhteyden karttapohjaa varten.
+- **Interaktiivinen kartta (HTML)** (`paikkakartta.html`) – itsenäinen karttasivu, jonka voi avata selaimessa ja lähettää toiselle henkilölle: karttaa voi zoomata rajattomasti ja paikkojen tiedot (henkilöt, tapahtumat, koordinaatit) näkyvät hiirellä osoittamalla; myös henkilöiden reittinuolet ja historialliset taustakartat ovat mukana. Sivun avaaminen vaatii internet-yhteyden karttapohjaa varten. Sivun yläreunassa ovat suodatustyökalut:
+  - **reitit ja nuolet** -valinta piilottaa tai näyttää henkilöiden reittiviivat nuolineen;
+  - **tapahtumaluokkien väriruudut** (esim. syntymä, avioliitto, kuolinpaikka) rajaavat kartalle vain valittujen luokkien tapahtumat – paikka piilotetaan, jos sillä ei ole yhtään näytettävää tapahtumaa;
+  - **Henkilöt-painike** avaa henkilöluettelon, josta voi valita yhden tai useita henkilöitä kartalle. Listan yläreunan hakukentällä voi suodattaa nimiä kirjoittamalla nimen osan, ja *Valitse kaikki*- ja *Tyhjennä*-painikkeet nopeuttavat valintaa; tyhjä valinta näyttää kaikki henkilöt. Lisäksi paikan tietoruudussa henkilön nimeä napsauttamalla kartta rajautuu vain kyseisen henkilön paikkoihin;
+  - **Rajaa henkilöt -painike** avaa jäsennystyökalun, jossa on kaksi yhdistettävää ehtoa. Kussakin ehdossa voi valita tapahtumalajin, vuosivälin sekä pitäjän ja kylän. Kartalle jäävät henkilöt, joilla on *jokaisesta* täytetystä ehdosta vähintään yksi täsmäävä tapahtuma – esimerkiksi ehto 1 "avioliitto 1810–1820" ja ehto 2 "syntymä, Luumäki" näyttää 1810–1820 avioituneet Luumäellä syntyneet. Se, mitkä tapahtumat näistä henkilöistä piirretään, valitaan tapahtumaluokkien väriruuduilla (esim. vain syntymät → heidän syntymäpaikkansa). Työkalu näyttää, montako henkilöä ehdot täyttää, ja Tyhjennä ehdot -painike palauttaa koko aineiston.
 - **Tallenna/Avaa projekti** – tallentaa koko aineiston, haetut koordinaatit ja tekemäsi valinnat JSON-tiedostoksi, jonka voi avata myöhemmin ilman uusia hakuja.
 
 Kaikissa tallennuksissa kysytään tiedoston nimi ja tallennuspaikka (Chrome/Edge: tallennusikkuna; muissa selaimissa kysytään nimi ja tiedosto menee latauskansioon). Oletusnimet ovat ennallaan (paikat.csv, tapahtumat.csv, paikat.geojson, sukupaikat-kartta.png, sukupaikat-projekti.json).
@@ -135,7 +156,7 @@ Aineistorivejä voi muokata suoraan taulukossa (myös tuonnin jälkeen), poistaa
 
 ## Henkilöiden reitit
 
-Kun aineistossa on henkilöitä, joilla on päivämäärällisiä tapahtumia useassa paikassa, ohjelma piirtää kartalle katkoviivat ja nuolet saman henkilön ajallisesti peräkkäisten paikkojen välille (esim. syntymäpaikasta asuinpaikkaan ja kuolinpaikkaan). Kullakin henkilöllä on oma värinsä; selite näkyy kartan alla, ja viivan päällä hover kertoo henkilön ja tapahtumat. Toiminnon saa pois päältä kartan alla olevasta valintaruudusta. Aikajärjestykseen kelpaavat päivämäärät muodoissa `12.3.1834`, `3.1834` ja `1834` – ilman päivämäärää oleva tapahtuma jää reitin ulkopuolelle (paikkamerkki näkyy silti).
+Kun aineistossa on henkilöitä, joilla on päivämäärällisiä tapahtumia useassa paikassa, ohjelma voi piirtää kartalle katkoviivat ja nuolet saman henkilön ajallisesti peräkkäisten paikkojen välille (esim. syntymäpaikasta asuinpaikkaan ja kuolinpaikkaan). Toiminto kytketään päälle kartan alla olevasta **Piirrä henkilöiden reitit** -valintaruudusta – se on oletuksena pois päältä (v2.18), koska suurella aineistolla nuolten piirto hidastaa karttaa. Kullakin henkilöllä on oma värinsä; selite näkyy kartan alla, ja viivan päällä hover kertoo henkilön ja tapahtumat. Aikajärjestykseen kelpaavat päivämäärät muodoissa `12.3.1834`, `3.1834` ja `1834` – ilman päivämäärää oleva tapahtuma jää reitin ulkopuolelle (paikkamerkki näkyy silti).
 
 ## Aineistolähteet ja lisenssit
 
