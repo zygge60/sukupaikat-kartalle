@@ -4,11 +4,11 @@ Ohjelma hakee paikkojen (kylien, talojen, muiden paikannimien) koordinaatit kolm
 
 Koko ohjelma on yksi selaimessa toimiva HTML-sivu – ei asennuksia, ei palvelinta, ei API-avaimia.
 
-**Käytä ohjelmaa selaimessa:** [https://zygge60.github.io/sukupaikat-kartalle/](https://zygge60.github.io/sukupaikat-kartalle/) (GitHub Pages) – tai lataa `index.html` ja `kayttoohje.html` omalle koneellesi ja kaksoisnapsauta `index.html`-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita.
+**Käytä ohjelmaa selaimessa:** [https://zygge60.github.io/sukupaikat-kartalle/](https://zygge60.github.io/sukupaikat-kartalle/) (GitHub Pages) – tai lataa `index.html` ja `kayttoohje.html` omalle koneellesi ja kaksoisnapsauta `index.html`-tiedostoa. Mitään ei tarvitse asentaa, eikä API-avaimia tarvita. Osoite- ja ulkomaanhaku (OpenStreetMap) toimii vain verkkoversiossa, koska palvelun [käyttöehdot](https://operations.osmfoundation.org/policies/nominatim/) edellyttävät, että hakija tunnistetaan sivun osoitteesta; omalta koneelta avattu tiedosto ei lähetä osoitetta.
 
 ## Ominaisuudet
 
-- Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM).
+- Geokoodaus kolmesta avoimesta lähdeaineistosta: MML:n nykyinen paikannimirekisteri (PNR), Kotuksen Nimiarkisto vanhalla pitäjäjaolla (NA) ja luovutetun Karjalan karttanimet (KK) – kaikki Nimisampo-palvelun kautta. Lisäksi katuosoitteiden ja ulkomaisten paikkojen haku OpenStreetMapista (OSM, vain verkkoversiossa).
 - Haku tukee jokerimerkkejä (`*`, `?`), sumeaa hakua (`~1` epävarmoihin kirjoitusasuihin) ja moniosaisia nimiä lainausmerkeissä.
 - **Aluehaku:** yhdellä painalluksella kaikki paikannimet kartalla näkyvältä alueelta – tehokas tapa löytää kotikylän vanhat pelto-, mäki- ja torpannimet Nimiarkistosta.
 - Henkilöiden elämänkulku kartalle: tapahtumat (syntymä, kaste, asuinpaikka, avioliitto, kuolinpaikka, hautapaikka) värikoodattuina merkkeinä ja haluttaessa saman henkilön paikat nuolin yhdistettyinä aikajärjestyksessä (reittipiirto kytketään päälle valintaruudusta).
@@ -31,7 +31,7 @@ Ohjelmaan kuuluu kaksi tiedostoa: `index.html` sisältää koko ohjelman (lomakk
 
 ## Aineistolähteet ja lisenssit
 
-Paikannimet: Maanmittauslaitoksen paikannimirekisteri ja Karjalan karttanimet sekä Kotuksen Nimiarkisto (kaikki CC BY 4.0) [Nimisampo](https://nimisampo.fi)-palvelun kautta (Aalto-yliopisto, Helsingin yliopisto, Kotus). Osoitehaku: © OpenStreetMapin tekijät, Nominatim-palvelu (ODbL). Pitäjätaulukko: Wikipedia, Luettelo Suomen entisistä kunnista (CC BY-SA). Karttapohjat: © OpenStreetMapin tekijät; historialliset kartat MapWarper-palvelusta (mapwarper.onki.fi). Kirjastot: Leaflet, proj4js ja dom-to-image (avoin lähdekoodi). Käytä hakuja kohtuullisesti – kyseessä ovat julkiset palvelut.
+Paikannimet: Maanmittauslaitoksen paikannimirekisteri ja Karjalan karttanimet sekä Kotuksen Nimiarkisto (kaikki CC BY 4.0) [Nimisampo](https://nimisampo.fi)-palvelun kautta (Aalto-yliopisto, Helsingin yliopisto, Kotus). Osoitehaku: © [OpenStreetMapin tekijät](https://www.openstreetmap.org/copyright), Nominatim-palvelu (ODbL). Pitäjätaulukko: Wikipedia, Luettelo Suomen entisistä kunnista (CC BY-SA). Karttapohjat: © OpenStreetMapin tekijät; historialliset kartat MapWarper-palvelusta (mapwarper.onki.fi). Kirjastot: Leaflet, proj4js ja dom-to-image (avoin lähdekoodi). Käytä hakuja kohtuullisesti – kyseessä ovat julkiset palvelut.
 
 ## Tekijä ja lisenssi
 

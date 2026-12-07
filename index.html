@@ -201,7 +201,7 @@ Sippola, Liikkala"></textarea>
 <footer style="padding:12px 20px 18px;font-size:.78rem;color:#666;border-top:1px solid #ddd">
   Sukututkimuspaikkojen ja -tapahtumien geokoodaus &ndash; nykyinen nimist&ouml;, Kotuksen Nimiarkisto ja luovutetun Karjalan kartat.
   Aineistot: Maanmittauslaitos ja Kotus (CC BY 4.0) <a href="https://nimisampo.fi" target="_blank">Nimisampo</a>-palvelun kautta;
-  osoitehaku &copy; OpenStreetMap-tekij&auml;t (Nominatim); pit&auml;j&auml;taulukko: Wikipedia (CC BY-SA);
+  osoitehaku &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap-tekij&auml;t</a> (Nominatim, <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank">k&auml;ytt&ouml;ehdot</a>); pit&auml;j&auml;taulukko: Wikipedia (CC BY-SA);
   historialliset kartat: MapWarper (mapwarper.onki.fi). K&auml;yt&auml; hakuja kohtuullisesti &ndash; palvelut ovat julkisia.
   <a href="kayttoohje.html" target="_blank">K&auml;ytt&ouml;ohje</a>
 </footer>
@@ -254,6 +254,11 @@ Sippola, Liikkala"></textarea>
 //   v2.15 CSV-tuonti tunnistaa valmiit koordinaatit (lat_wgs84/lon_wgs84): niille riveille
 //         ei tehdä uutta hakua - aiempia CSV-tiedostoja voi editoida ja niistä voi tulostaa
 //         esim. interaktiivisen HTML-kartan suoraan
+//   v2.19 OpenStreetMapin käyttöehdot: Nominatim-haku vain verkkoversiossa (hakija tunnistetaan
+//         sivun osoitteesta), kaikki Nominatim-haut yhteisessä jonossa vähintään 1,1 s välein,
+//         haut tallennetaan selaimen muistiin (samaa hakua ei lähetetä uudelleen, myös
+//         "Hae kaikki uudelleen" käyttää tallennettuja tuloksia), lähdeviitteissä linkki
+//         OpenStreetMapin tekijänoikeussivulle, CSV/GeoJSON-lähteenä "OpenStreetMap (ODbL)"
 //   v2.18.1 HTML-viennin henkilölistaan hakukenttä
 //   v2.18 Reitit oletuksena pois päältä; HTML-vientiin Rajaa henkilöt -työkalu
 //         (tapahtumalaji + vuosiväli + pitäjä/kylä, kaksi yhdistettävää ehtoa)
@@ -263,7 +268,7 @@ Sippola, Liikkala"></textarea>
 //         pitäjä- ja aineistosuodatus, hakusana ilman kenttien muuttamista, erillinen
 //         Hyväksy-painike (pudotusvalikko ei enää hyväksy automaattisesti), hyväksyntä
 //         pitäjän tarkkuudella, sarakelajittelu
-const APP_VERSION = "2.18.1";
+const APP_VERSION = "2.19";
 document.getElementById("version").textContent = "v" + APP_VERSION;
 
 proj4.defs("EPSG:3067", "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
@@ -383,7 +388,7 @@ async function updatePitajat() {
 
 // ============ Kartta ============
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 18, crossOrigin: "anonymous", attribution: "&copy; OpenStreetMap-tekijät"
+  maxZoom: 18, crossOrigin: "anonymous", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap-tekijät</a>'
 });
 const senaatti = L.tileLayer("https://mapwarper.onki.fi/layers/tile/5/{z}/{x}/{y}.png", {
   maxZoom: 15, crossOrigin: "anonymous", attribution: "Senaatin kartasto / MapWarper"
@@ -719,7 +724,7 @@ function importLines(text) {
           importedCoords.push({ row: normRow(row), hit: {
             name: g("osuma") || row.osoite || row.talo || row.kyla || row.pitaja,
             type: g("tyyppi") || "tuotu", region: g("alue") || row.pitaja,
-            source: g("lahde") || "CSV", lat: la, lon: lo,
+            source: lahdeTiedostosta(g("lahde")) || "CSV", lat: la, lon: lo,
             year: g("keruu"), accuracy: g("tarkkuus") || "koordinaatit tuotu CSV-tiedostosta",
             link: g("nimilippu") } });
         }
@@ -805,13 +810,69 @@ async function searchNS(term, datasets) {
 function pitEntry(pitaja) { return pitaja ? PIT[pitaja.toLowerCase()] : null; }
 function nykykunta(pitaja) { const e = pitEntry(pitaja); return e && e.s.length ? e.s[0] : pitaja; }
 
+// ============ OpenStreetMap (Nominatim) ============
+// Käyttöehdot: https://operations.osmfoundation.org/policies/nominatim/
+// - enintään yksi haku sekunnissa: kaikki Nominatim-haut kulkevat yhteisessä jonossa 1,1 s välein
+// - hakija tunnistetaan sivun osoitteesta (Referer): haku vain verkkoversiossa, ei paikallisesta tiedostosta,
+//   jolta selain ei lähetä osoitetta; verkkoversion haut ylläpitäjä voi tarvittaessa sulkea päivittämällä sivun
+// - tulokset tallennetaan selaimen muistiin, eikä samaa hakua lähetetä uudelleen
+const VERKKOVERSIO = "https://zygge60.github.io/sukupaikat-kartalle/";
+const OSM_SALLITTU = /^https?:$/.test(location.protocol);
+const OSM_VALI_MS = 1100;
+const OSM_VM_AVAIN = "sukupaikat_osm_valimuisti";
+const OSM_VM_MAX = 3000;                          // tallennettuja hakuja enintään
+const OSM_VM_IKA = 180 * 24 * 3600 * 1000;        // tallennettu tulos kelpaa 180 päivää
+let osmVM = new Map();
+try {
+  const v = JSON.parse(localStorage.getItem(OSM_VM_AVAIN) || "null");
+  if (Array.isArray(v)) osmVM = new Map(v.filter(e => e && e[1] && Date.now() - e[1].t < OSM_VM_IKA));
+} catch (e) {}
+function osmVMTallenna() {
+  while (osmVM.size > OSM_VM_MAX) osmVM.delete(osmVM.keys().next().value);
+  try { localStorage.setItem(OSM_VM_AVAIN, JSON.stringify([...osmVM])); } catch (e) {}
+}
+let osmJono = Promise.resolve(), osmViimeisin = 0;
+function nominatimHaku(params) {
+  if (!OSM_SALLITTU) return Promise.reject(new Error("OpenStreetMap-haku toimii vain verkkoversiossa"));
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fi&" + params;
+  if (osmVM.has(url)) return Promise.resolve(osmVM.get(url).d);
+  const tulos = osmJono.then(async () => {
+    if (osmVM.has(url)) return osmVM.get(url).d;
+    const odota = osmViimeisin + OSM_VALI_MS - Date.now();
+    if (odota > 0) await new Promise(r => setTimeout(r, odota));
+    osmViimeisin = Date.now();
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("Nominatim: HTTP " + r.status);
+    const d = await r.json();
+    const kevyt = (Array.isArray(d) ? d : []).map(h => ({ lat: h.lat, lon: h.lon, type: h.type, display_name: h.display_name }));
+    osmVM.delete(url); osmVM.set(url, { t: Date.now(), d: kevyt });
+    osmVMTallenna();
+    return kevyt;
+  });
+  osmJono = tulos.catch(() => {});
+  return tulos;
+}
+function osmVihje(mita) {
+  return OSM_SALLITTU
+    ? mita + " haetaan OpenStreetMap-haulla – ota se käyttöön lähdeaineistoista."
+    : mita + " haetaan OpenStreetMapista, ja haku toimii vain verkkoversiossa (" + VERKKOVERSIO + "). Palvelun käyttöehdot edellyttävät, että hakija tunnistetaan sivun osoitteesta.";
+}
+// CSV- ja GeoJSON-tiedostoissa OSM-lähde kirjoitetaan lisensseineen; tuonnissa se tunnistetaan taas OSM:ksi
+const lahdeTiedostoon = s => s === "OSM" ? "OpenStreetMap (ODbL)" : s;
+const lahdeTiedostosta = s => /^(osm|openstreetmap)/i.test(String(s || "").trim()) ? "OSM" : s;
+// Paikallisesti avatussa tiedostossa OSM-haku ei ole käytettävissä
+if (!OSM_SALLITTU) {
+  const cb = document.getElementById("src-osm");
+  cb.checked = false; cb.disabled = true;
+  const lab = cb.closest("label");
+  lab.title = "OpenStreetMapin käyttöehdot edellyttävät, että hakija tunnistetaan sivun osoitteesta. Paikallisesti avattu tiedosto ei lähetä osoitetta, joten osoite- ja ulkomaahaku toimii vain verkkoversiossa.";
+  lab.insertAdjacentHTML("beforeend", ' &ndash; vain <a href="' + VERKKOVERSIO + '" target="_blank">verkkoversiossa</a>');
+}
+
 async function searchOSM(osoite, kunta) {
   const q = osoite + (kunta ? ", " + kunta : "") + ", Suomi";
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=fi&limit=5&accept-language=fi&q=" + encodeURIComponent(q);
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("Nominatim: HTTP " + r.status);
-  const d = await r.json();
-  return (Array.isArray(d) ? d : []).map(h => ({
+  const d = await nominatimHaku("countrycodes=fi&q=" + encodeURIComponent(q));
+  return d.map(h => ({
     name: osoite, type: h.type || "osoite", region: kunta || "", source: "OSM",
     lat: parseFloat(h.lat), lon: parseFloat(h.lon), year: "",
     accuracy: h.display_name, link: ""
@@ -821,11 +882,8 @@ async function searchOSM(osoite, kunta) {
 // Ulkomainen paikka: haetaan koko maailmasta, kaikki paikkakentät + maa mukana kyselyssä
 async function searchOSMWorld(p) {
   const q = [p.osoite, p.talo, p.kyla, p.pitaja, p.maa].filter(Boolean).join(", ");
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fi&q=" + encodeURIComponent(q);
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("Nominatim: HTTP " + r.status);
-  const d = await r.json();
-  return (Array.isArray(d) ? d : []).map(h => ({
+  const d = await nominatimHaku("q=" + encodeURIComponent(q));
+  return d.map(h => ({
     name: p.osoite || p.talo || p.kyla || p.pitaja, type: h.type || "paikka",
     region: p.maa, source: "OSM",
     lat: parseFloat(h.lat), lon: parseFloat(h.lon), year: "",
@@ -859,6 +917,8 @@ function chooseHit(p) {
     if (ent.lu) p.hint = p.pitaja + " on luovutetulla alueella – vain Karjala-aineisto (KK) kattaa sen.";
     else if (ent.s.length) p.hint = p.pitaja + " liitetty: " + ent.s.join(", ") + (ent.v ? " (" + ent.v + ")" : "") + ".";
   }
+  if (p.osoite && !p.hits.some(h => h.source === "OSM") && !(OSM_SALLITTU && document.getElementById("src-osm").checked))
+    p.hint = (p.hint ? p.hint + " " : "") + osmVihje("Osoitteet");
 }
 
 function statusOf(p) {
@@ -1040,10 +1100,10 @@ document.getElementById("run").addEventListener("click", async () => {
     try {
       if (isForeign(p)) {
         if (osmOn) p.hits = await searchOSMWorld(p);
-        else { p.hits = []; p.hint = "Ulkomaiset paikat haetaan OpenStreetMap-haulla – ota se käyttöön lähdeaineistoista."; }
+        else { p.hits = []; p.hint = osmVihje("Ulkomaiset paikat"); }
       }
       else if (p.osoite && osmOn) p.hits = await searchOSM(p.osoite, nykykunta(p.pitaja));
-      else if (p.osoite && !osmOn) p.hits = [];
+      else if (p.osoite && !osmOn) p.hits = [];   // ohje lisätään chooseHitissä
       else p.hits = await searchNS(p.searchTerm, datasets);
       p.fetched = true;
     }
@@ -1070,7 +1130,7 @@ document.getElementById("rerun").addEventListener("click", () => {
     document.getElementById("status").textContent = "Ei haettuja paikkoja – käytä ensin Hae koordinaatit -painiketta.";
     return;
   }
-  if (!confirm("Kaikki paikat haetaan uudelleen valituilla lähdeaineistoilla.\nKäsin tehdyt osumavalinnat korvautuvat.\n\nTallenna projekti ensin, jos haluat säilyttää nykyiset tulokset.\n\nJatketaanko?")) return;
+  if (!confirm("Kaikki paikat haetaan uudelleen valituilla lähdeaineistoilla.\nKäsin tehdyt osumavalinnat korvautuvat.\nOpenStreetMap-hakujen tulokset otetaan selaimen muistista, jos sama haku on tehty aiemmin.\n\nTallenna projekti ensin, jos haluat säilyttää nykyiset tulokset.\n\nJatketaanko?")) return;
   places.forEach(p => { p.hits = []; p.fetched = false; p.sel = 0; p.approved = ""; p.matchKind = ""; p.hint = ""; });
   document.getElementById("run").click();
 });
@@ -1418,7 +1478,7 @@ document.getElementById("csv").addEventListener("click", () => {
   const body = places.map(p => {
     const h = p.hits[p.sel];
     const et = h && !isForeign(p) ? toETRS(h.lat, h.lon) : null;
-    return [p.pitaja, p.kyla, p.talo, p.osoite || "", p.maa || "", h ? h.name : "", h ? h.type : "", h ? h.region : "", h ? h.source : "",
+    return [p.pitaja, p.kyla, p.talo, p.osoite || "", p.maa || "", h ? h.name : "", h ? h.type : "", h ? h.region : "", h ? lahdeTiedostoon(h.source) : "",
       h ? h.year : "", et ? et.n.toFixed(1) : "", et ? et.e.toFixed(1) : "",
       h ? h.lat.toFixed(6) : "", h ? h.lon.toFixed(6) : "", statusText[statusOf(p)],
       h ? h.accuracy : "", h ? h.link : "", p.events.filter(e => e.henkilo || e.tapahtuma).length
@@ -1434,7 +1494,7 @@ document.getElementById("evcsv").addEventListener("click", () => {
     const h = p.hits[p.sel];
     p.events.forEach(ev => {
       rows.push([ev.henkilo, ev.tapahtuma, ev.pvm, p.pitaja, p.kyla, p.talo, p.osoite || "", p.maa || "",
-        h ? h.name : "", h ? h.source : "",
+        h ? h.name : "", h ? lahdeTiedostoon(h.source) : "",
         h ? h.lat.toFixed(6) : "", h ? h.lon.toFixed(6) : "", statusText[statusOf(p)]].map(csvCell).join(";"));
     });
   });
@@ -1448,7 +1508,7 @@ document.getElementById("geojson").addEventListener("click", () => {
       type: "Feature",
       geometry: { type: "Point", coordinates: [+h.lon.toFixed(6), +h.lat.toFixed(6)] },
       properties: { paikka: placeLabel(p), pitaja: p.pitaja, kyla: p.kyla, talo: p.talo, osoite: p.osoite || "", maa: p.maa || "",
-        nimi: h.name, tyyppi: h.type, alue_aineistossa: h.region, lahde: h.source,
+        nimi: h.name, tyyppi: h.type, alue_aineistossa: h.region, lahde: lahdeTiedostoon(h.source),
         varmuus: statusText[statusOf(p)], tarkkuus: h.accuracy, nimilippu: h.link,
         tapahtumat: p.events.filter(e => e.henkilo || e.tapahtuma)
           .map(e => [e.pvm, e.tapahtuma, e.henkilo].filter(Boolean).join(" ")) }
@@ -1559,12 +1619,12 @@ footer{padding:4px 16px 10px;font-size:.72rem;color:#777}
   </div>
 </div>
 <div id="legend"></div>
-<footer>Aineistot: Maanmittauslaitos ja Kotus (CC BY 4.0, Nimisampo-palvelun kautta); &copy; OpenStreetMap-tekij&auml;t. Tuotettu Sukupaikat kartalle -ohjelmalla.</footer>
+<footer>Aineistot: Maanmittauslaitos ja Kotus (CC BY 4.0, Nimisampo-palvelun kautta); &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap-tekij&auml;t</a>. Tuotettu Sukupaikat kartalle -ohjelmalla.</footer>
 <script>
 var DATA=__DATA__;
 document.getElementById("pvm").textContent=DATA.pvm;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-tekijät"});
+var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; <a href='https://www.openstreetmap.org/copyright' target='_blank'>OpenStreetMap-tekijät</a>"});
 var senaatti=L.tileLayer("https://mapwarper.onki.fi/layers/tile/5/{z}/{x}/{y}.png",{maxZoom:15,attribution:"Senaatin kartasto / MapWarper"});
 var karjala=L.tileLayer("https://mapwarper.onki.fi/layers/tile/4/{z}/{x}/{y}.png",{maxZoom:15,attribution:"Karjalan kartat / MapWarper"});
 var map=L.map("map",{layers:[osm]});
